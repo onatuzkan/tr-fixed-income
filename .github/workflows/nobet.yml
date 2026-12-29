@@ -1,0 +1,22 @@
+name: Güncelleme nöbeti
+on:
+  schedule:
+    - cron: '20 16 * * 1-5' # 19.20 TSİ: günün değerleri gelmediyse güncellemeyi yeniden başlatır
+    - cron: '50 17 * * 1-5' # 20.50 TSİ: hâlâ gelmediyse uyarı kaydı açar
+  workflow_dispatch:
+    inputs: { mod: { description: 'ilk, son ya da deneme', default: deneme, type: choice, options: [deneme, ilk, son] } }
+permissions: { contents: read, issues: write, actions: write }
+jobs:
+  nobet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm run build
+      - run: node scripts/nobet.mjs "$MOD"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MOD: ${{ inputs.mod || (github.event.schedule == '20 16 * * 1-5' && 'ilk') || 'son' }}

@@ -1,6 +1,6 @@
 // Bütün tabloların ortak görünümü: sütun türleri, renk kuralları, ekrana sığdırma, CSV.
 import { $, $$ } from './ui.js';
-import { tarih, SON } from './veri.js';
+import { BU } from './veri.js'; import { iso } from './calc.js';
 
 const TARIH = /^\d{2}\.\d{2}\.\d{4}/, SAYI = /^±?([▲▼+−-]?)\s*([%$]?)\s*([+−-]?)\s*(\d[\d.]*(?:,\d+)?)\s*(bp|puan|%|kat|yıl|ay|gün|(?:mr|tr|mn)?\s*(?:TL|\$)?|R|×)?$/;
 /** Türkçe biçimli hücreyi sayıya çevirir; sayı değilse null. */
@@ -70,7 +70,7 @@ export async function csvVer(ad, ic, dug) {
   const eski = dug.textContent, bitti = s => { dug.textContent = s; setTimeout(() => { dug.textContent = eski; }, 1800); };
   if (self.claude) { try { await navigator.clipboard.writeText(ic); bitti('Kopyalandı'); } catch { bitti('Kopyalanamadı'); } return; }
   const TR = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }, a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\ufeff' + ic], { type: 'text/csv;charset=utf-8' }));
-  a.href = u; a.download = ad.toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => TR[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + SON + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); bitti('İndirildi');
+  a.href = u; a.download = ad.toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => TR[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + iso(BU) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); bitti('İndirildi');
 }
 function csvDugme(p) {
   const T = $$('table', p).filter(t => t.tHead); let d = $('.csv', p); if (!T.length) { d?.remove(); return; } if (d || $('#kl-kop', p)) return;
@@ -81,6 +81,7 @@ function csvDugme(p) {
 
 /* ---- izleme ---- */
 const en = new WeakMap(), isle = t => {
+  if (t.dataset.ham != null) return; // rapor tablosu kendi düzenini taşır
   if (!t.isConnected || !t.tHead || bas(t).length < 2) return; const tur = boya(t), k = t.parentElement; sigdir(t, tur);
   if (!en.has(k)) ro.observe(k); en.set(k, k.clientWidth);
 };

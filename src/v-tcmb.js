@@ -1,11 +1,11 @@
 import { zaman, bars, figur, pano, kivil, n, esc } from './chart.js';
 import { $, kpiler } from './ui.js';
-import { seri, REPO, GECE_AL, GECE_VER, PM, tarih, sabitVade, GUNLER, ayAdi } from './veri.js';
+import { seri, REPO, GECE_AL, GECE_VER, PM, tarih, sabitVade, ayAdi, VG } from './veri.js';
 import { NET, BRUT, AYLIK, LIK, at, fark } from './masa.js'; import { pearson } from './olay.js';
 import { kay } from './kaynak.js'; import { ok } from './v-piyasa.js';
 const son = s => s.at(-1)[1], isr = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v), d)}`;
 /** Haftalık değişimlerin ilişkisi, son 12 ay. */
-function iliski(a, b) { const x = [], y = [], son = a.at(-1)[0], v = (s, t) => s.findLast(p => p[0] <= t)?.[1]; for (let t = Math.min(son, b.at(-1)[0]); t - 7 > GUNLER[0]; t -= 7) { x.push(v(a, t) - v(a, t - 7)); y.push(v(b, t) - v(b, t - 7)); } return { r: pearson(x, y), n: x.length }; }
+function iliski(a, b) { const x = [], y = [], son = a.at(-1)[0], v = (s, t) => s.findLast(p => p[0] <= t)?.[1]; for (let t = Math.min(son, b.at(-1)[0]); t - 7 > VG[0]; t -= 7) { x.push(v(a, t) - v(a, t - 7)); y.push(v(b, t) - v(b, t - 7)); } return { r: pearson(x, y), n: x.length }; }
 const KALEM = [['ara', 'Varlıklar'], ['abDis', 'Dış varlıklar'], ['abDibs', 'DİBS portföyü (piyasa değeri)'], ['abIc', 'İç varlıklar toplamı'], ['abDeger', 'Değerleme hesabı'], ['ara', 'Döviz yükümlülükleri'], ['abDisYuk', 'Yurt dışına yükümlülük'], ['abBankaDov', 'Bankaların döviz mevduatı'], ['abKamuDov', 'Kamunun döviz mevduatı'], ['ara', 'TL yükümlülükleri'], ['abEmisyon', 'Dolaşımdaki para'], ['abZk', 'Zorunlu karşılık (bloke)'], ['abSerbest', 'Bankaların serbest mevduatı'], ['abApi', 'Piyasadan çekilen para (açık piyasa)'], ['abKamu', 'Kamunun TL mevduatı']];
 export default function (root) {
   const net = son(NET), brut = son(BRUT), ay = AYLIK.at(-1), lik = son(LIK), dibs = seri('abDibs'), sAl = son(seri('swapAl')) / 1e3, sSat = son(seri('swapSat')) / 1e3, nd = son(seri('vadeliDov')) / 1e3, brf = fark(BRUT, 28);

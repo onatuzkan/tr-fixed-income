@@ -1,6 +1,6 @@
 import { zaman, bars, figur, pano, kivil, n } from './chart.js';
 import { $, dilim, durum, sakla } from './ui.js';
-import { V, tarih, seri, son, once, v0 } from './veri.js';
+import { V, tarih, seri, son, once } from './veri.js';
 import { ok } from './v-piyasa.js'; import { kay } from './kaynak.js'; import * as c from './calc.js';
 const mr = a => seri(a).map(p => [p[0], p[1] / 1e3]);
 export default function (root) {

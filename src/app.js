@@ -8,18 +8,18 @@ import senaryo from './v-senaryo.js'; import ihraclar from './v-ihraclar.js'; im
 import beklenti from './v-beklenti.js'; import alm from './v-alm.js'; import haber from './v-haber.js';
 import goreli from './v-goreli.js'; import portfoy from './v-portfoy.js'; import karsilastir from './v-karsilastir.js'; import eurobond from './v-eurobond.js';
 import tcmb from './v-tcmb.js'; import ppk from './v-ppk.js'; import dogrula from './v-dogrula.js';
-import ozet from './v-ozet.js';
+import ozet from './v-ozet.js'; import ihale from './v-ihale.js'; import rapor from './v-rapor.js';
 import { degistir } from './izle.js'; import { uyari } from './guncel.js';
 
-const SAYFA = { ozet: ['Günün özeti', ozet], piyasa: ['Genel bakış', piyasa], egriler: ['Verim eğrisi', egriler], faizler: ['Faizler ve enflasyon', faizler], kiymetler: ['Kıymetler', kiymetler], kiymet: ['Tahvil laboratuvarı', kiymet], senaryo: ['Senaryo', senaryo], goreli: ['Göreli değer', goreli], karsilastir: ['Karşılaştır ve izle', karsilastir], portfoy: ['Portföy', portfoy], eurobond: ['Eurobond', eurobond], beklenti: ['Beklentiler', beklenti], alm: ['ALM laboratuvarı', alm], tcmb: ['TCMB masası', tcmb], ppk: ['PPK dosyası', ppk], haber: ['Haber akışı', haber], ihraclar: ['İhraçlar', ihraclar], stok: ['Stok ve yatırımcı', stok], kredi: ['Kredi', kredi], ogren: ['Öğren', ogren], kaynakca: ['Kaynakça', kaynakca], dogrula: ['Doğrulama', dogrula] };
+const SAYFA = { ozet: ['Günün özeti', ozet], piyasa: ['Genel bakış', piyasa], egriler: ['Verim eğrisi', egriler], faizler: ['Faizler ve enflasyon', faizler], kiymetler: ['Kıymetler', kiymetler], kiymet: ['Tahvil laboratuvarı', kiymet], senaryo: ['Senaryo', senaryo], goreli: ['Göreli değer', goreli], karsilastir: ['Karşılaştır ve izle', karsilastir], portfoy: ['Portföy', portfoy], eurobond: ['Eurobond', eurobond], beklenti: ['Beklentiler', beklenti], alm: ['ALM laboratuvarı', alm], tcmb: ['TCMB masası', tcmb], ppk: ['PPK dosyası', ppk], haber: ['Haber akışı', haber], ihraclar: ['İhraçlar', ihraclar], ihale: ['İhale dosyası', ihale], stok: ['Stok ve yatırımcı', stok], kredi: ['Kredi', kredi], ogren: ['Öğren', ogren], kaynakca: ['Kaynakça', kaynakca], dogrula: ['Doğrulama', dogrula], rapor: ['Günlük rapor', rapor] };
 // Tek sayfalık grup menüde doğrudan bağlantı olur.
-const GRUP = [['Günün özeti', 'ozet'], ['Piyasa', 'piyasa egriler faizler'], ['TCMB ve beklentiler', 'tcmb ppk beklenti'], ['Haber akışı', 'haber'], ['Tahviller', 'kiymetler kiymet karsilastir goreli'], ['Borçlanma', 'ihraclar eurobond stok'], ['Portföy ve risk', 'portfoy senaryo alm'], ['Araçlar', 'kredi ogren'], ['Kaynak ve doğrulama', 'kaynakca dogrula']];
+const GRUP = [['Günün özeti', 'ozet'], ['Piyasa', 'piyasa egriler faizler'], ['TCMB ve beklentiler', 'tcmb ppk beklenti'], ['Haber akışı', 'haber'], ['Tahviller', 'kiymetler kiymet karsilastir goreli'], ['Borçlanma', 'ihraclar ihale eurobond stok'], ['Portföy ve risk', 'portfoy senaryo alm'], ['Araçlar', 'kredi ogren'], ['Kaynak ve doğrulama', 'kaynakca dogrula']];
 const isaretle = kabuk(GRUP, SAYFA);
 const git = s => { if (location.hash === '#' + s) ac(); else location.hash = s; };
 function ac() {
   const [, ad, isin] = (location.hash.slice(1) || 'ozet').match(/^([a-z]+)(?:-([A-Za-z0-9]+))?$/) || [, 'ozet'], s = SAYFA[ad] ? ad : 'ozet';
   const eski = $('main'), yeni = document.createElement('main'); yeni.id = 'icerik'; yeni.tabIndex = -1; eski.replaceWith(yeni); // yeni öğe eski dinleyicileri temizler
-  document.querySelectorAll('.ipucu').forEach(x => { x.hidden = true; }); isaretle(s);
+  document.querySelectorAll('.ipucu').forEach(x => { x.hidden = true; }); isaretle(s === 'rapor' ? 'ozet' : s);
   try { SAYFA[s][1](yeni, git, isin); } catch (e) { console.error(e); yeni.innerHTML = `<header class="bas"><h1>Bu bölüm açılamadı</h1><p>${h(e.message)}. Sayfayı yenile; sürerse kayıtlı ayarları sıfırla.</p><button class="dug" id="sifirla">Ayarları sıfırla</button></header>`; $('#sifirla').onclick = () => { try { localStorage.removeItem('sgt'); } catch { /* */ } location.reload(); }; }
   document.title = (s === 'ozet' ? '' : s === 'kiymet' && isin ? isin + ' · ' : SAYFA[s][0] + ' · ') + 'Sabit getiri terminali'; scrollTo(0, 0);
 }

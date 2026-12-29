@@ -1,12 +1,12 @@
 import { chart, zaman, figur, pano, n, esc } from './chart.js';
 import { $, ayar, secim, durum, bagla, kv, sakla } from './ui.js';
-import { kay } from './kaynak.js'; import { V, v0, seri, son, tarih, yil } from './veri.js';
+import { kay } from './kaynak.js'; import { V, v0, seri, son, tarih, BU } from './veri.js';
 import { alimGunu } from './vergi.js'; import * as c from './calc.js'; import * as e from './eurobond.js';
 const S = V.eurobond.satir.map(([ihrac, para, tutar, itfa, kupon, fiyat, getiri, olcut, prim, tur]) => ({ ihrac, para, tutar, itfa, kupon, fiyat, getiri, olcut, prim, tur, t: c.gun(ihrac), son: c.gun(itfa) }));
 const yz = v => '%' + n(v), sm = { USD: '$', EUR: '€' };
 export default function (root) {
-  const bg = alimGunu(v0), Y = S.filter(x => x.son > bg + 30), T = Object.values(Y.reduce((o, x) => { const k = x.para + x.itfa + x.kupon; (o[k] ??= { ...x, k, tutar: 0 }).tutar += x.tutar; o[k].fiyat = x.fiyat; return o; }, {})).sort((a, b) => a.son - b.son);
-  const oran = (p => seri('ebPiyasa').filter(([t]) => p.has(t)).map(([t, v]) => [t, v / p.get(t) * 100]))(new Map(seri('ebYazili'))), us = S.filter(x => x.olcut === 'UST'), sonU = us.at(-1), yil0 = String(new Date(v0 * 864e5).getUTCFullYear()), buY = S.filter(x => x.ihrac.startsWith(yil0));
+  const bg = alimGunu(BU), Y = S.filter(x => x.son > bg + 30), T = Object.values(Y.reduce((o, x) => { const k = x.para + x.itfa + x.kupon; (o[k] ??= { ...x, k, tutar: 0 }).tutar += x.tutar; o[k].fiyat = x.fiyat; return o; }, {})).sort((a, b) => a.son - b.son);
+  const oran = (p => seri('ebPiyasa').filter(([t]) => p.has(t)).map(([t, v]) => [t, v / p.get(t) * 100]))(new Map(seri('ebYazili'))), us = S.filter(x => x.olcut === 'UST'), sonU = us.at(-1), yil0 = String(new Date(BU * 864e5).getUTCFullYear()), buY = S.filter(x => x.ihrac.startsWith(yil0));
   const d = durum('eurobond', { sec: T.at(-1).k, fiyat: T.at(-1).fiyat, nom: 10000 }); if (!T.some(x => x.k === d.sec)) Object.assign(d, { sec: T.at(-1).k, fiyat: T.at(-1).fiyat }); sakla();
   root.innerHTML = `<header class="bas"><h1>Hazine dolarda son ihracını %${n(sonU.getiri)} getiriyle yaptı</h1><p>Yurt dışı ihraçların resmi sonuçları, eurobond stokunun piyasa değeri ve kendi fiyatınla getiri hesabı.</p></header>
   <div class="kpiler">${[['Dolar ihracında risk primi', `${n(sonU.prim, 0)} bp`, `ABD tahvili üzerine, ${tarih(sonU.t)}`], [`${S[0].ihrac.slice(0, 4)}’den beri en yüksek prim`, `${n(Math.max(...us.map(x => x.prim)), 0)} bp`, tarih(us.reduce((a, b) => (b.prim > a.prim ? b : a)).t)], [`${yil0} ihraçları`, `${buY.length} işlem`, `toplam $${n(V.hazine.disari.toplam, 1)} mr`], ['Eurobond stoku', `$${n(son('ebPiyasa')[1] / 1e3, 1)} mr`, `piyasa değeri, ${tarih(son('ebPiyasa')[0])}`], ['Piyasa / yazılı değer', `%${n(oran.at(-1)[1], 1)}`, `bir yıl önce %${n((oran.findLast(p => p[0] <= oran.at(-1)[0] - 364) ?? oran[0])[1], 1)}`]].map(([a, b, x]) => `<div class="kpi"><span>${a}</span><b>${b}</b><small>${x}</small></div>`).join('')}</div>

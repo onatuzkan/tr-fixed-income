@@ -291,6 +291,20 @@ SEKTOR = {  # Mevduat bankaları, bin TL; faizler %
     'mevTL': 'TP.KM.G01', 'mevTLvadesiz': 'TP.KM.G02', 'mevTL1': 'TP.KM.G15', 'mevTL3': 'TP.KM.G22', 'mevTL6': 'TP.KM.G29', 'mevTL12': 'TP.KM.G36', 'mevYP': 'TP.KM.G49', 'mevAltin': 'TP.KM.G46',
     'kKonut': 'TP.KM.B11', 'kTasit': 'TP.KM.B12', 'kIhtiyac': 'TP.KM.B13', 'kKart': 'TP.KM.B14', 'fTuketici': 'TP.BKR.TRY.KTFTUK', 'fTicari': 'TP.BKR.TRY.KTF18', 'fMev': 'TP.MT210AGS.TRY.MT06', 'fMev1': 'TP.MT210AGS.TRY.MT01', 'fMev3': 'TP.MT210AGS.TRY.MT02', 'fMev6': 'TP.MT210AGS.TRY.MT03', 'fMev12': 'TP.MT210AGS.TRY.MT04'}
 
+# Bankacılık sektörü (tüm bankalar, yurt içi şubeler) TL ve döviz ayrımı, bin TL → milyar TL; haftalık. Her kalem alt serilerin toplamıdır.
+BANKA = {'krediTL': (24, 33, 36), 'krediYP': (28, 34, 37), 'menkulTL': (46, 49), 'menkulYP': (47, 50), 'mevTL': (3, 14, 17, 20), 'mevYP': (6, 15, 18, 21), 'mevTLgercek': (4,), 'mevTLtuzel': (5,)}
+YPCINS = {'usd': (4, 9, 17), 'eur': (5, 10, 18), 'maden': (7, 12, 20), 'diger': (6, 11, 19)}  # milyon ABD doları
+
+def banka_dengesi():
+    def al_(on, S, bas):
+        k = sorted({i for l in S.values() for i in l}); D = {}
+        for i in range(0, len(k), 8): D |= evds([f'{on}.{j}' for j in k[i:i + 8]], bas, 3)
+        M = {j: dict(D[f'{on}.{j}']) for j in k}; gun = sorted(set.intersection(*[set(m) for m in M.values()]))
+        return gun, {a: [round(sum(M[j][g] for j in l), 4) for g in gun] for a, l in S.items()}
+    g, v = al_('TP.HPBITABLO2', BANKA, dt.date(2022, 1, 1)); g2, c = al_('TP.HPBITABLO4', YPCINS, BUGUN - dt.timedelta(60))
+    assert len(g) > 100 and g2, 'banka dengesi eksik'
+    return {'gun': g, **{a: [round(x / 1e6, 1) for x in l] for a, l in v.items()}, 'cinsGun': g2[-1], 'cins': {a: round(l[-1], 1) for a, l in c.items()}}
+
 def beklenti():
     def topla(S, bas):
         k = list(S.values()); D = {}
@@ -300,6 +314,7 @@ def beklenti():
     ay = max(v[-1][0] for v in dag.values() if v); D = lambda i: next((x for t, x in dag[f'TP.BEKODTUFEYENI.BT{i}'] if t == ay), 0)
     # BT2: 0-2,99; BT3: 3-3,99 … BT59: 59-59,99; BT60: 60 ve üzeri
     b = {'cekim': str(BUGUN), 'anket': topla(ANKET, dt.date(2017, 1, 1)), 'sektor': topla(SEKTOR, BUGUN - dt.timedelta(400)), 'dagilim': {'ay': ay, 'katilimci': D(1), 'v': [[0 if i == 2 else i, D(i)] for i in range(2, 61) if D(i)]}}
+    b['banka'] = banka_dengesi()
     try: b['rapor'] = enflasyon_raporu()
     except Exception as e: print('UYARI Enflasyon Raporu', type(e).__name__, str(e)[:200]); b['rapor'] = json.loads((KOK / 'beklenti.json').read_text())['rapor']
     assert abs(sum(x for _, x in b['dagilim']['v']) - 100) < 2 and len(b['anket']['faiz12']['v']) > 100 and b['sektor']['mevTL']['v'], 'anket eksik'

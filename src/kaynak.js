@@ -1,10 +1,10 @@
 // Kaynakça: ekrandaki her rakam buradaki bir kayda bağlanır.
-import { V, SON, son, tarih, seriKod, PM } from './veri.js';
+import { V, son, tarih, seriKod, PM, BU } from './veri.js';
 import * as c from './calc.js';
 const T = 'https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/', E = 'https://evds3.tcmb.gov.tr', H = V.hazine, tl = a => tarih(son(a)[0]), ay = a => { const s = c.iso(son(a)[0]); return s.slice(5, 7) + '.' + s.slice(0, 4); };
 const kod = (...a) => a.map(seriKod);
 export const KAYNAK = [
-  { k: 'fiyat', kurum: 'TCMB', ad: 'Devlet iç borçlanma senetleri ve kira sertifikalarının gösterge niteliğindeki günlük değerleri', url: T + 'Istatistikler/Piyasa+Verileri/Devlet+Ic+Borclanma+Senetleri+ve+Kira+Sertifikalari/', son: tarih(SON), sik: 'Günlük', kul: 'Tüm fiyatlar, getiriler, spot, forward ve par eğriler, fiyat geçmişi', kod: ['bie_pydibs'] },
+  { k: 'fiyat', kurum: 'TCMB', ad: 'Devlet iç borçlanma senetleri ve kira sertifikalarının gösterge niteliğindeki günlük değerleri', url: T + 'Istatistikler/Piyasa+Verileri/Devlet+Ic+Borclanma+Senetleri+ve+Kira+Sertifikalari/', son: tarih(BU), sik: 'Günlük', kul: 'Tüm fiyatlar, getiriler, spot, forward ve par eğriler, fiyat geçmişi', kod: ['bie_pydibs'] },
   { k: 'ihale', kurum: 'TCMB', ad: 'İhale yöntemi ile satılan hazine bonoları ve devlet tahvilleri', url: T + 'Istatistikler/Piyasa+Verileri/', son: tarih(V.ihale.satir.at(-1)[3]), sik: 'Her ihaleden sonra', kul: `${V.ihale.satir.length.toLocaleString('tr-TR')} ihalelik arşiv (2006 sonrası): fiyat, faiz, teklif ve satış` },
   { k: 'politika', kurum: 'TCMB', ad: 'Merkez Bankası faiz oranları: 1 hafta repo, gecelik borç alma ve verme', url: T + 'Temel+Faaliyetler/Para+Politikasi/Merkez+Bankasi+Faiz+Oranlari/1+Hafta+Repo', son: tarih(PM.politika.tarih) + ' (son değişiklik)', sik: 'Karar günlerinde', kul: 'Politika faizi ve koridor' },
   { k: 'takvim', kurum: 'TCMB', ad: 'Para Politikası Kurulu toplantı takvimi', url: T + 'Duyurular/Takvim', son: V.politika.cekim.split('-').reverse().join('.'), sik: 'Yıllık', kul: 'Karar günleri' },
@@ -41,6 +41,11 @@ export const KAYNAK = [
   { k: 'sektor', kurum: 'TCMB EVDS', ad: 'Mevduat bankaları bilançosu, vade gruplarına göre mevduat, stok kredi ve mevduat faizleri', url: E, son: V.beklenti.sektor.mevTL.v.at(-1)[0].split('-').reverse().join('.'), sik: 'Aylık', kul: 'ALM laboratuvarının başlangıç bilançosu', kod: Object.values(V.beklenti.sektor).map(x => x.kod) },
   { k: 'basel', kurum: 'BIS', ad: 'Basel çerçevesi SRP31: bankacılık hesaplarında faiz oranı riski, TL için şok büyüklükleri', url: 'https://www.bis.org/committees/bcbs/basel-framework/81550/chapter.pdf', son: '01.01.2026 geçerli', sik: 'Değiştikçe', kul: 'Altı faiz şoku' },
   { k: 'bddk', kurum: 'BDDK', ad: 'Bankacılık hesaplarından kaynaklanan faiz oranı riskinin standart yaklaşımla ölçülmesine ilişkin yönetmelik (RG 12.05.2025, 32898)', url: 'https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.42628.pdf', son: '01.10.2025 geçerli', sik: 'Değiştikçe', kul: 'Yüzde 15 sınırı, vadesiz mevduatta çekirdek pay ve vade tavanı' },
+  { k: 'banka', kurum: 'TCMB EVDS', ad: 'Bankacılık sektörü seçilmiş bilanço büyüklükleri ve yabancı para mevduatı (yurt içi şubeler)', url: E, son: tarih(c.gun(V.beklenti.banka.gun.at(-1))), sik: 'Haftalık', kul: 'ALM: TL ve döviz ayrımı, gerçek ve tüzel kişi mevduatı, döviz mevduatının cinsi', kod: ['bie_hpbitablo2', 'bie_hpbitablo4'] },
+  { k: 'fir', kurum: 'TCMB', ad: 'Finansal İstikrar Raporu 2026-II', url: 'https://tcmb.gov.tr/wps/wcm/connect/98a5dec3-9498-47ef-89b4-0fa2bb4235c2/Tam+Metin.pdf?MOD=AJPERES', son: '27.11.2026', sik: 'Altı ayda bir', kul: 'Sektörün sermaye yeterliliği, net döviz pozisyonu ve yasal sınırları' },
+  { k: 'lcr', kurum: 'BIS', ad: 'Basel çerçevesi LCR99: likidite karşılama oranı uygulama rehberi, çıkış ve giriş oranları', url: 'https://www.bis.org/committees/bcbs/basel-framework/81472/chapter-no-footnotes.pdf', son: '15.12.2019 geçerli', sik: 'Değiştikçe', kul: 'Likidite sekmesinin başlangıç oranları' },
+  { k: 'lko', kurum: 'BDDK', ad: 'Bankaların likidite karşılama oranı hesaplamasına ilişkin yönetmelik (RG 21.03.2014, 28948)', url: 'https://www.alomaliye.com/2014/03/21/bankalarin-likidite-karsilama-orani-hesaplamasina-iliskin-yonetmelik/', son: '21.03.2014', sik: 'Değiştikçe', kul: 'Yüzde 100 ve 80 sınırları, giriş tavanı, zorunlu karşılığın sayılması' },
+  { k: 'konut', kurum: 'Resmî Gazete', ad: 'Konut Finansmanı Sözleşmeleri Yönetmeliği, madde 11 (28.05.2015, 29369)', url: 'https://www.resmigazete.gov.tr/eskiler/2015/05/20150528-2.htm', son: '28.05.2015', sik: 'Değiştikçe', kul: 'Erken ödeme tazminatı sınırları' },
 ];
 KAYNAK.forEach((x, i) => { x.no = i + 1; });
 const B = Object.fromEntries(KAYNAK.map(x => [x.k, x]));

@@ -1,7 +1,7 @@
 // Takvim: PPK, TCMB raporları, Hazine ihraçları, itfalar ve hesaplanan TÜFE günü tek listede.
 import { V, SON, liste, turAdi, tarih } from './veri.js'; import * as c from './calc.js'; import { isGunu } from './takvim.js';
 /** TÜİK, TÜFE'yi izleyen ayın üçünde ya da sonraki ilk iş gününde açıklar; resmi takvim değil, kuraldan hesaplanır. */
-/** Ziyaret günü (Türkiye saati). Gösterge değerleri bir sonraki iş gününün valörünü taşıdığı için veri gününden farklı olabilir. */
+/** Ziyaret günü (Türkiye saati). Güncelleme gelmeden önce veri gününden ileridedir. */
 export const BUGUN = Math.floor((Date.now() + 3 * 36e5) / 864e5);
 const tufeGunleri = Array.from({ length: 4 }, (_, i) => { const d = new Date(BUGUN * 864e5); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + i, 3) / 864e5; while (!isGunu(t)) t++; return t; });
 export const TAKVIM = [

@@ -1,10 +1,10 @@
 import { chart, figur, pano, n, yz, esc } from './chart.js';
 import { kay } from './kaynak.js';
 import { $, ayar, secim, durum, sakla, bagla, tl } from './ui.js';
-import { PM, SON, v0, liste, bul, tarih, refProj, tlrefKupon, SON_TUFE } from './veri.js';
+import { PM, SON, v0, liste, bul, tarih, refProj, tlrefKupon, SON_TUFE, BU } from './veri.js';
 import * as c from './calc.js'; import { stopajOran, STOPAJ_SEC, stopajNotu, alimGunu } from './vergi.js';
 export function hesapla(d, ay) {
-  const h = Math.round(ay * 364 / 12), t = v0 + h, enf = d.enf / 100, tl = d.tlref / 100, ef = (1 + tl / 365) ** 365 - 1, sh = d.kayma / 1e4, st = stopajOran(d.vergi, alimGunu(v0)) / 100, o = {};
+  const h = Math.round(ay * 364 / 12), t = v0 + h, enf = d.enf / 100, tl = d.tlref / 100, ef = (1 + tl / 365) ** 365 - 1, sh = d.kayma / 1e4, st = stopajOran(d.vergi, alimGunu(BU)) / 100, o = {};
   const S = bul(d.sabit), U = bul(d.tufe), T = { ...bul(d.deg) }; if (!h) return { sabit: 1, tufe: 1, deg: 1, mev: 1, enf: 1 };
   o.sabit = c.eldeTut(S, S.kirli, v0, h, S.y + sh, ef, st).deger / S.kirli;
   o.enf = refProj(t, enf) / refProj(v0, enf);
@@ -20,9 +20,9 @@ export default function (root, git) {
   for (const [a, t] of [['sabit', 'sabit'], ['tufe', 'tufe'], ['deg', 'degisken']]) if (!uy(t).some(k => k.isin === d[a])) d[a] = uy(t).at(-1).isin;
   root.innerHTML = `<header class="bas"><h1 id="se-bas"></h1><p id="se-alt"></p></header><div class="tezgah"><form class="panel" onsubmit="return false">
   ${ayar('se-tutar', 'Yatırılan tutar', 1000, 1000000, 1000, d.tutar, 'TL')}${ayar('se-ay', 'Süre', 1, 36, 1, d.ay, 'ay')}${ayar('se-enf', 'Yıllık enflasyon', 0, 80, .5, d.enf, '%')}${ayar('se-tlref', 'Ortalama TLREF', 5, 60, .5, d.tlref, '%')}${ayar('se-kayma', 'Satışta sabit getirinin değişimi', -2000, 2000, 50, d.kayma, 'bp')}${ayar('se-mev', 'Mevduat faizi (brüt, 3 ay yenilemeli)', 5, 60, .5, d.mev, '%')}
-  ${secim('se-sabit', 'Sabit kuponlu', uy('sabit').map(et), d.sabit)}${secim('se-tufe', "TÜFE'ye endeksli", uy('tufe', 364).map(et), d.tufe)}${secim('se-deg', "Değişken / TLREF'e endeksli", uy('degisken').map(et), d.deg)}${secim('se-vergi', 'DİBS stopajı', STOPAJ_SEC(alimGunu(v0)), d.vergi)}</form>
+  ${secim('se-sabit', 'Sabit kuponlu', uy('sabit').map(et), d.sabit)}${secim('se-tufe', "TÜFE'ye endeksli", uy('tufe', 364).map(et), d.tufe)}${secim('se-deg', "Değişken / TLREF'e endeksli", uy('degisken').map(et), d.deg)}${secim('se-vergi', 'DİBS stopajı', STOPAJ_SEC(alimGunu(BU)), d.vergi)}</form>
   <div class="sonuc"><div id="se-sira" class="sira"></div>${figur('se-yol', 'Paranın yolculuğu')}<div id="se-esik"></div></div></div>
-  ${pano('Varsayımlar', `<p class="metin">Sabit kuponlu tahvil sürenin sonunda bugünkü getirisi artı seçtiğin değişimle satılır. TÜFE tahvilinin reel getirisi ve değişken faizlinin iskonto marjı sabit kabul edilir. Kuponlar TLREF'ten değerlendirilir. Referans endeks ${SON_TUFE.ad} TÜFE'sine kadar gerçek, sonrası senin enflasyon varsayımındır; endeks iki üç ay geriden geldiği için ilk aylarda geçmiş enflasyonu taşır. DİBS stopajı alış gününe göre: ${stopajNotu(alimGunu(v0))}. Alım satım farkı ve komisyon yoktur. Bu bir senaryo aracıdır, tahmin veya yatırım tavsiyesi değildir.</p>`, { not: `Başlangıç değerleri: enflasyon için piyasa katılımcılarının 12 ay beklentisi %${n(PM.tufeBeklenti12)}, mevduat için 3 aya kadar vadeli ortalama %${n(PM.mevduat.brut)}, TLREF için son değer %${n(PM.tlref.deger)}`, kaynak: kay('fiyat', 'tufe', 'beklenti', 'faiz', 'tlref', 'stopaj') })}`;
+  ${pano('Varsayımlar', `<p class="metin">Sabit kuponlu tahvil sürenin sonunda bugünkü getirisi artı seçtiğin değişimle satılır. TÜFE tahvilinin reel getirisi ve değişken faizlinin iskonto marjı sabit kabul edilir. Kuponlar TLREF'ten değerlendirilir. Referans endeks ${SON_TUFE.ad} TÜFE'sine kadar gerçek, sonrası senin enflasyon varsayımındır; endeks iki üç ay geriden geldiği için ilk aylarda geçmiş enflasyonu taşır. DİBS stopajı alış gününe göre: ${stopajNotu(alimGunu(BU))}. Alım satım farkı ve komisyon yoktur. Bu bir senaryo aracıdır, tahmin veya yatırım tavsiyesi değildir.</p>`, { not: `Başlangıç değerleri: enflasyon için piyasa katılımcılarının 12 ay beklentisi %${n(PM.tufeBeklenti12)}, mevduat için 3 aya kadar vadeli ortalama %${n(PM.mevduat.brut)}, TLREF için son değer %${n(PM.tlref.deger)}`, kaynak: kay('fiyat', 'tufe', 'beklenti', 'faiz', 'tlref', 'stopaj') })}`;
   const AD = { sabit: 'Sabit kuponlu', tufe: "TÜFE'ye endeksli", deg: 'Değişken / TLREF', mev: 'Mevduat' }, RK = { sabit: 1, tufe: 3, deg: 2, mev: 4 };
   const ciz = () => {
     const o = hesapla(d, d.ay), sira = Object.keys(AD).sort((a, b) => o[b] - o[a]), mx = o[sira[0]], yi = x => x ** (12 / d.ay) - 1;

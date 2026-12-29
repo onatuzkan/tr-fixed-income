@@ -1,6 +1,6 @@
 import { bars, figur, pano, n, esc } from './chart.js';
 import { $, durum, sakla, secim, kpiler } from './ui.js';
-import { V, tarih } from './veri.js';
+import { tarih } from './veri.js';
 import { AKIS, benzer, VADE4, tepki, olagan } from './olay.js'; import { DILIM } from './metin.js';
 import { TAKVIM, kala, BUGUN } from './gundem.js'; import { ok } from './v-piyasa.js'; import { kay } from './kaynak.js';
 /** Basın taraması: başlık kopyalanmaz, konuyla ilgili arama ziyaretçinin kendi tarayıcısında açılır. */

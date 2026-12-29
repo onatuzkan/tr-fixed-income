@@ -21,7 +21,7 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 | `data/ihale.json` | 2006'dan bugüne ihale arşivi | TCMB |
 | `data/hazine.json` | Strateji, ihale ve doğrudan satış sonuçları, dış borçlanma | Hazine ve Maliye Bakanlığı |
 | `data/politika.json` | Politika faizi, koridor, PPK takvimi, kart faizleri | TCMB |
-| `data/beklenti.json` | Piyasa Katılımcıları Anketi, Enflasyon Raporu tahmini, mevduat bankaları bilançosu | TCMB |
+| `data/beklenti.json` | Piyasa Katılımcıları Anketi, Enflasyon Raporu tahmini, mevduat bankaları bilançosu, bankacılıkta TL ve döviz ayrımı | TCMB |
 | `data/haber.json` | PPK karar metinleri ve resmi duyurular | TCMB, Hazine, SPK |
 | `data/dis.json` | Fed ve ECB para politikası duyuru başlıkları | Federal Reserve, ECB |
 | `data/eurobond.json` | 2021 sonrası eurobond ve yurt dışı kira sertifikası ihraçları | Hazine ve Maliye Bakanlığı |
@@ -40,6 +40,16 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 
 `src/v-ozet.js` açılış sayfası, `src/masa.js` TCMB rezerv ve likidite hesabı, `src/olay.js` PPK dosyası ve olay incelemesi, `src/gundem.js` takvim, `src/dosya.js` tarayıcıda Excel/CSV okuma, `src/v-dogrula.js` hesapların resmi sonuçlarla karşılaştırmasıdır.
 
+`src/v-alm.js` ALM laboratuvarının faiz sekmesi, `src/v-alm-ek.js` likidite, döviz ve erken ödeme sekmeleri, `src/ihale.js` ihale dosyası, `src/olagandisi.js` olağandışı hareket kuralı, `src/v-rapor.js` A4 günlük rapordur (`#rapor`, geçmiş gün için `#rapor-YYYYAAGG`; özet arşivi `#ozet-YYYYAAGG`).
+
+TCMB günlük değerleri izleyen günün valörüyle yayımlar. Kodda `SON` ve `v0` valör, `BU` veri günüdür: fiyat ve işlemiş faiz valörle, ekran ve olay karşılaştırmaları veri günüyle yapılır.
+
+## Otomatik güncelleme ve uyarılar
+
+`yayin.yml` hafta içi 16.47 ve 18.23'te veriyi çeker, dener, yayımlar. `nobet.yml` akşam kontrol eder: günün değerleri gelmediyse güncellemeyi bir kez yeniden başlatır, yine gelmezse uyarı açar. Uyarılar (`scripts/nobet.mjs`) `uyari` etiketli GitHub kaydıdır ve depo sahibine atanır; e-postayı GitHub gönderir, depoda adres tutulmaz. E-posta gelmesi için GitHub'da Settings, Notifications altında e-posta bildirimi açık olmalıdır. Deneme: Actions, “Güncelleme nöbeti”, Run workflow, `deneme`.
+
 ## Elle güncellenenler
+
+Finansal İstikrar Raporu yayımlandıkça `src/v-alm-ek.js` içindeki `FIR` (sermaye yeterliliği ve net döviz pozisyonu) ve `src/kaynak.js` içindeki rapor kaydı yenilenir.
 
 DİBS stopajı için yeni bir Cumhurbaşkanı Kararı çıkınca `src/vergi.js` içindeki `KARAR` listesine satır eklenir. Eklenmezse 31.12.2026 sonrası alımlarda genel oran (%10) kullanılır. 2027 sonrası dini bayramlar `src/takvim.js` içinde hesaplanan tarihlerdir.

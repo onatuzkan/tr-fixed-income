@@ -1,11 +1,11 @@
 // data/ + src/ → dist/index.html (tek dosya, sunucu gerektirmez)
-import fs from 'node:fs'; import path from 'node:path'; import { build } from 'esbuild'; import { tamamla } from './gecmis.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { build } from 'esbuild'; import { tamamla, tekle } from './gecmis.mjs';
 const kok = path.resolve(import.meta.dirname, '..'), oku = f => fs.readFileSync(path.join(kok, f), 'utf8'), json = f => JSON.parse(oku(f));
 const csv = f => { const [h, ...r] = oku(f).trim().split('\n').map(l => l.split(',')); return r.map(x => Object.fromEntries(h.map((k, i) => [k, x[i]]))); };
 const gunler = fs.readdirSync(path.join(kok, 'data/tcmb')).filter(f => /^\d{4}-\d\d-\d\d\.csv$/.test(f)).map(f => f.slice(0, 10)).sort();
 const VERI = { tcmb: {}, strip: {}, ihale: json('data/ihale.json'), hazine: json('data/hazine.json'), politika: json('data/politika.json'), spk: json('data/spk.json'), gecmis: json('data/gecmis.json'), beklenti: json('data/beklenti.json'), haber: json('data/haber.json'), dis: json('data/dis.json'), eurobond: json('data/eurobond.json'), durum: json('data/durum.json') };
-for (const g of gunler.slice(-5)) { VERI.tcmb[g] = csv(`data/tcmb/${g}.csv`); VERI.strip[g] = csv(`data/tcmb/${g}.strips.csv`); }
-tamamla(VERI.gecmis, VERI.tcmb, VERI.strip);
+for (const g of gunler.slice(-6)) { VERI.tcmb[g] = csv(`data/tcmb/${g}.csv`); VERI.strip[g] = csv(`data/tcmb/${g}.strips.csv`); }
+tamamla(VERI.gecmis, VERI.tcmb, VERI.strip); tekle(VERI.gecmis, VERI.tcmb, VERI.strip);
 // EVDS serileri: aynı sıklıktaki seriler ortak tarih listesini paylaşır, böylece dosya küçülür
 const e = json('data/evds.json'), S = Object.entries(e.seri), tip = v => (v[0][0].length === 7 ? 'ay' : v.length > 600 ? 'gun' : 'hafta');
 VERI.evds = { cekim: e.cekim, gun: {}, seri: {} };
@@ -18,4 +18,4 @@ const stil = oku('src/style.css') + '\n' + yuz('latin', 'U+0000-00FF,U+0131,U+01
 const guvenli = s => s.replace(/<\/script/gi, '<\\/script');
 const html = oku('src/index.html').replace('/*STIL*/', () => stil).replace('/*VERI*/', () => 'window.VERI=' + JSON.stringify(VERI).replace(/</g, '\\u003c')).replace('/*KOD*/', () => guvenli(js.outputFiles[0].text));
 fs.mkdirSync(path.join(kok, 'dist'), { recursive: true }); fs.writeFileSync(path.join(kok, 'dist/index.html'), html);
-console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB, son veri ${gunler.at(-1)}`);
+console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB, son valör ${gunler.at(-1)}`);

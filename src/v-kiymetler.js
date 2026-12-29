@@ -2,7 +2,7 @@ import { chart, figur, pano, kivil, n, yz, esc } from './chart.js';
 import { $, $$, durum, sakla, dilim } from './ui.js';
 import { kay } from './kaynak.js';
 import { yildiz } from './izle.js'; import { csvVer } from './tablo.js';
-import { SON, ONCEKI, liste, tarih, yil, turAdi, TUR, donemGetiri, getiriler, fiyatlar } from './veri.js';
+import { SON, liste, tarih, yil, turAdi, TUR, donemGetiri, getiriler, fiyatlar, BU, ONCE } from './veri.js';
 
 const dc = {}; const dg = (k, g) => (dc[k.isin + g] ??= { v: donemGetiri(k.isin, g) }).v;
 const KOL = [
@@ -16,7 +16,7 @@ const huc = (k, a) => ({ isin: `${yildiz(k.isin)}<a href="#kiymet-${esc(k.isin)}
 
 export default function (root, git) {
   const d = durum('kiymetler', { tur: '', ihr: '', q: '', sira: 'itfa', yon: 1, gor: 'ozet' }), L = liste(SON);
-  root.innerHTML = `<header class="bas"><h1>${L.length} kıymet, tek liste</h1><p>TCMB’nin ${tarih(SON)} günü değer açıkladığı tüm devlet tahvili, bono ve Hazine kira sertifikaları. Fiyat 100 TL nominal içindir, günlük değişim ${tarih(ONCEKI)} gününe göredir.</p></header>
+  root.innerHTML = `<header class="bas"><h1>${L.length} kıymet, tek liste</h1><p>TCMB’nin ${tarih(BU)} günü değer açıkladığı tüm devlet tahvili, bono ve Hazine kira sertifikaları. Fiyat 100 TL nominal içindir, günlük değişim ${tarih(ONCE)} gününe göredir.</p></header>
   ${figur('kl-har', 'Getiri haritası', 'Yatay eksen vade, dikey eksen yıllık bileşik getiri. Kıymeti açmak için noktaya tıkla', kay('fiyat', 'tufe'))}
   ${pano('Tarayıcı', `<div class="arac"><input id="kl-q" type="search" placeholder="ISIN veya yıl ara" aria-label="ISIN veya yıl ara" value="${esc(d.q)}"><div class="cipler" id="kl-tur"></div><select id="kl-ihr" aria-label="Tahvil veya kira sertifikası"><option value="">Tahvil ve kira sertifikası</option><option value="t">Yalnız tahvil ve bono</option><option value="k">Yalnız kira sertifikası</option></select></div><p class="not" id="kl-say" aria-live="polite"></p><div class="scroll uzun boy"><table class="siki tik" id="kl"></table></div>`, { sag: dilim('kl-gor', Object.entries(GOR).map(([a, b]) => [a, b[0]]), d.gor) + '<button id="kl-kop" class="dug">CSV</button>', kaynak: kay('fiyat', 'tufe', '+R işaretli getiriler reeldir. TÜFE’ye endekslilerde temiz fiyat ve işlemiş faiz endekssiz tutardır. Değişken faizlilerde gelecek kuponlar bilinmediği için getiri yazılmaz. Seyir sütunu getiri, getirisi olmayanlarda fiyattır.') })}`;
   const yd = v => n(v, 0), h = t => L.filter(k => k.tur === t && k.y != null && k.kalan > (t === 'tufe' ? 364 : 20)).map(k => [yil(k.kalan), k.y * 100, k.isin]);

@@ -1,9 +1,12 @@
 // Derleme sırasında gömülen veriyi (window.VERI) hesaplanmış kıymet listesine çevirir.
-import * as c from './calc.js';
+import * as c from './calc.js'; import { oncekiIsGunu } from './takvim.js';
 export const V = window.VERI;
 export const TARIHLER = Object.keys(V.tcmb).sort();
 export const SON = TARIHLER.at(-1), ONCEKI = TARIHLER.at(-2);
 export const v0 = c.gun(SON);
+/* İki tarih var. Valör: TCMB dosyasının üstündeki, takasın yapılacağı gün (SON, v0, GUNLER); fiyat, işlemiş faiz ve nakit akımı bununla hesaplanır.
+   Veri günü: değerin açıklandığı iş günü, valörden bir iş günü önce (BU, ONCE, VG); ekranda ve başka serilerle karşılaştırmada bu kullanılır. */
+export const veriGunu = t => oncekiIsGunu(t), BU = veriGunu(v0), ONCE = veriGunu(c.gun(ONCEKI));
 
 /* ---- TCMB EVDS serileri: seri('tlref') → [[gün, değer], …] ---- */
 const sc = {}, gunNo = Object.fromEntries(Object.entries(V.evds.gun).map(([k, l]) => [k, l.map(t => c.gun(t.length === 7 ? t + '-01' : t))]));
@@ -18,12 +21,12 @@ export const tufeYil = seri('tufe').slice(12).map(([t, v], i) => [t, (v / seri('
 export const tufeAy = seri('tufe').slice(1).map(([t, v], i) => [t, (v / seri('tufe')[i][1] - 1) * 100]);
 
 /* ---- Politika faizi: karar günlerinden basamaklı seri ---- */
-const basamak = (l, j) => { const r = l.map(x => [c.gun(x[0]), x[j]]).filter(p => p[1] != null); return [...r, [v0, r.at(-1)[1]]]; };
+const basamak = (l, j) => { const r = l.map(x => [c.gun(x[0]), x[j]]).filter(p => p[1] != null); return [...r, [Math.max(BU, r.at(-1)[0]), r.at(-1)[1]]]; };
 export const REPO = basamak(V.politika.repo, 1), GECE_AL = basamak(V.politika.koridor, 1), GECE_VER = basamak(V.politika.koridor, 2);
 export const PPK = V.politika.ppk;
 const kart = V.politika.kart, ks = s => +s.replace(',', '.');
 export const PM = {
-  politika: { faiz: V.politika.repo.at(-1)[1], tarih: V.politika.repo.at(-1)[0], borcAlma: V.politika.koridor.at(-1)[1], borcVerme: V.politika.koridor.at(-1)[2], sonraki: PPK.find(t => c.gun(t) >= v0) },
+  politika: { faiz: V.politika.repo.at(-1)[1], tarih: V.politika.repo.at(-1)[0], borcAlma: V.politika.koridor.at(-1)[1], borcVerme: V.politika.koridor.at(-1)[2], sonraki: PPK.find(t => c.gun(t) > BU) },
   tlref: { deger: son('tlref')[1], tarih: son('tlref')[0] }, aofm: son('aofm')[1], usdtry: son('usd')[1], tufeBeklenti12: son('bekPiyasa')[1],
   mevduat: { brut: son('mev3')[1], tarih: son('mev3')[0], stopaj: 17.5 },
   kredi: Object.fromEntries(['Ihtiyac', 'Tasit', 'Konut', 'Ticari'].map(a => [a, { yillik: son('kredi' + a)[1], aylik: +(son('kredi' + a)[1] / 12).toFixed(2), tarih: son('kredi' + a)[0] }])),
@@ -90,12 +93,14 @@ export const refProj = (t, enf) => (t <= SON_REF ? c.refEndeks(TUFE, t) : c.refE
 export const satirBul = isin => V.tcmb[SON].find(r => r.isin === isin);
 
 /* ---- 12 aylık resmi günlük değerler ---- */
-const G = V.gecmis; export const GUNLER = G.gun.map(c.gun);
+const G = V.gecmis; export const GUNLER = G.gun.map(c.gun), VG = GUNLER.map(veriGunu);
 export const fiyatlar = isin => { const f = G.fiyat[isin]; return f ? f.slice(1).map((v, i) => [GUNLER[f[0] + i], v]).filter(p => p[1] != null) : []; };
 const gc = {};
-/** Kıymetin günlük bileşik getiri geçmişi, %. Yalnız kuponu sabit ve TÜFE'ye endeksli kıymetlerde anlamlıdır. */
+/** Kıymetin günlük değer geçmişi, veri gününe göre: grafikler için. */
+export const seyir = isin => fiyatlar(isin).map(([t, v]) => [veriGunu(t), v]);
+/** Kıymetin günlük bileşik getiri geçmişi (veri gününe göre), %. Yalnız kuponu sabit ve TÜFE'ye endeksli kıymetlerde anlamlıdır. */
 export const getiriler = isin => gc[isin] ??= (() => { const s = satirBul(isin); if (!s) return []; const k = c.tanimla(s); if (!['sabit', 'iskontolu', 'tufe'].includes(k.tur)) return [];
-  return fiyatlar(isin).map(([t, v]) => [t, olc(s, t, v).y * 100]).filter(p => isFinite(p[1])); })();
+  return fiyatlar(isin).map(([t, v]) => [veriGunu(t), olc(s, t, v).y * 100]).filter(p => isFinite(p[1])); })();
 /** n takvim günü öncesine göre toplam getiri (kuponlar dahil, yeniden yatırımsız), oran. */
 export function donemGetiri(isin, n) {
   const f = fiyatlar(isin), t0 = v0 - n, b = f.findLast(p => p[0] <= t0); if (!b || t0 - b[0] > 6) return null;
@@ -107,10 +112,11 @@ const SM = Object.entries(G.strip).map(([m, l]) => [c.gun(m), l]);
 const ec = {};
 /** i. günün strip eğrisi. */
 export const egriGun = i => ec[i] ??= c.egri(SM.map(([t, l]) => ({ t, df: i >= l[0] ? l[i - l[0] + 1] : null })).filter(p => p.df && p.t > GUNLER[i]), GUNLER[i]);
-export const gunIndis = t => { let i = GUNLER.findLastIndex(g => g <= t); return i < 0 ? 0 : i; };
+/** Veri günü t ya da ondan önceki son günün sırası. */
+export const gunIndis = t => { let i = VG.findLastIndex(g => g <= t); return i < 0 ? 0 : i; };
 export const VADELER = [[91, '3 ay'], [182, '6 ay'], [364, '1 yıl'], [728, '2 yıl'], [1092, '3 yıl'], [1820, '5 yıl'], [2548, '7 yıl'], [2912, '8 yıl']];
 const cm = {};
 /** Sabit vadeli par getiri geçmişi, %: her gün strip eğrisinden yeniden hesaplanır. */
-export const sabitVade = g => cm[g] ??= GUNLER.map((t, i) => [t, egriGun(i).par(t + g) * 100]);
+export const sabitVade = g => cm[g] ??= GUNLER.map((t, i) => [VG[i], egriGun(i).par(t + g) * 100]);
 export const parBugun = g => sabitVade(g).at(-1)[1];
 export const geriBak = (s, g) => s.findLast(p => p[0] <= s.at(-1)[0] - g) ?? s[0];

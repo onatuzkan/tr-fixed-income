@@ -1,9 +1,11 @@
 name: Veri güncelle ve yayımla
 on:
   push: { branches: [main] }
-  schedule: [{ cron: '47 13 * * 1-5' }] # hafta içi 16.47 TSİ, TCMB günlük değerleri açıkladıktan sonra
+  schedule: # hafta içi, TCMB günlük değerleri açıkladıktan sonra; ikincisi GitHub ilkini atlarsa ya da veri geç gelirse diye
+    - cron: '47 13 * * 1-5' # 16.47 TSİ
+    - cron: '23 15 * * 1-5' # 18.23 TSİ
   workflow_dispatch:
-permissions: { contents: write, pages: write, id-token: write }
+permissions: { contents: write, pages: write, id-token: write, issues: write }
 concurrency: { group: yayin, cancel-in-progress: false }
 jobs:
   yayin:
@@ -31,6 +33,11 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data
           git diff --cached --quiet || (git commit -m "Günlük veri" && git push)
+      - name: Olağandışı hareket uyarısı
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node scripts/nobet.mjs hareket
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
       - id: d

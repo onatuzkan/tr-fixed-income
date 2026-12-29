@@ -1,7 +1,7 @@
 import { chart, bars, zaman, figur, pano, n, yz, esc } from './chart.js';
 import { $, ayar, dilim, durum, sakla, bagla } from './ui.js';
 import { kay } from './kaynak.js';
-import { V, PM, SON, v0, liste, tarih, yil, turAdi, GUNLER, fiyatlar, getiriler } from './veri.js';
+import { V, PM, SON, v0, liste, tarih, yil, GUNLER, getiriler } from './veri.js';
 import { IHALE } from './v-ihraclar.js';
 import * as c from './calc.js'; import * as g from './goreli.js';
 export const bp = (v, d = 0) => (v == null || !isFinite(v) ? '–' : `${Math.abs(v) < .5 * 10 ** -d ? '' : v > 0 ? '+' : '−'}${n(Math.abs(v), d)}`);

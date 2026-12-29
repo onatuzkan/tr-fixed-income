@@ -1,6 +1,6 @@
 import { zaman, figur, pano, n, esc } from './chart.js';
 import { $, kpiler } from './ui.js';
-import { V, SON, TARIHLER, tarih, liste, egriler, fiyatlar, seri, donemGetiri } from './veri.js';
+import { V, TARIHLER, tarih, liste, egriler, fiyatlar, seri } from './veri.js';
 import * as c from './calc.js'; import { getiri as ebGetiri } from './eurobond.js'; import { yuzdelik } from './model.js';
 import { KARNE, ISABET, HATA } from './tahmin.js'; import { NET } from './masa.js'; import { kay } from './kaynak.js';
 /** Sitenin hesaplarını resmi sonuçlarla ziyaretçinin tarayıcısında, güncel veriyle yeniden karşılaştırır. */

@@ -64,12 +64,32 @@ export const SENARYO = {
   kisaYukari: ['Kısa faiz yukarı', s => T => s.kisa * Math.exp(-T / 4)], kisaAsagi: ['Kısa faiz aşağı', s => T => -s.kisa * Math.exp(-T / 4)],
 };
 /** Anapara akışının bugünkü değeri. Kupon, şoksuz eğride değeri anaparaya eşitleyecek düzeydedir (ticari marj hariç); faiz kalan bakiyeden aylık işler. */
-export function akisDegeri(akis, spot, sok = () => 0) {
+export function akisDegeri(akis, spot, sok = () => 0, sonra = null) {
   const N = akis.at(-1)[0], ana = new Float64Array(N + 1); let bak = 0; for (const [m, a] of akis) { ana[m] += a; bak += a; }
   const df = (m, s) => { const T = m / 12; return m ? Math.exp(-T * (Math.log(1 + spot(Math.max(1, T * YIL))) + s(T) / 1e4)) : 1; };
   let p0 = 0, a0 = 0, p1 = 0, a1 = 0, kal = bak; for (let m = 0; m <= N; m++) { const d0 = df(m, () => 0), d1 = df(m, sok); if (m) { a0 += kal * d0; a1 += kal * d1; } p0 += ana[m] * d0; p1 += ana[m] * d1; kal -= ana[m]; }
-  const kup = a0 ? (bak - p0) / a0 : 0; return { deger: p1 + kup * a1, taban: bak };
+  const kup = a0 ? (bak - p0) / a0 : 0;
+  if (sonra) { p1 = a1 = 0; kal = bak; for (const [m, a] of sonra) { const d1 = df(m, sok); if (m) a1 += kal * d1; p1 += a * d1; kal -= a; } } // senaryoda nakit akışı da değişir, kupon aynı kalır
+  return { deger: p1 + kup * a1, taban: bak };
 }
+/** Erken ödeme: cpr yıllık oran (0–1). Her ay taksitten sonra kalan bakiyenin aylık karşılığı kapanır, kalan taksitler aynı oranda küçülür. */
+export function erkenOdeme(akis, cpr) {
+  const s = 1 - (1 - Math.min(.99, Math.max(0, cpr))) ** (1 / 12); if (!s) return akis; const N = akis.at(-1)[0], ana = new Float64Array(N + 1); let top = 0; for (const [m, a] of akis) { ana[m] += a; top += a; }
+  const R = []; let sag = 1, kal = top; for (let m = 0; m <= N; m++) { kal -= ana[m]; const e = m && m < N ? kal * s : 0; R.push([m, sag * (ana[m] + e)]); if (m) sag *= 1 - s; } return R;
+}
+/** Basel SRP31.119: erken ödeme hızının senaryo çarpanı. */
+export const CPR_CARPAN = { yukari: .8, asagi: 1.2, dik: .8, yatay: 1.2, kisaYukari: .8, kisaAsagi: 1.2 };
+/** Ağırlıklı ortalama ömür, yıl. */
+export const omur = akis => akis.reduce((s, [m, a]) => s + m * a, 0) / akis.reduce((s, x) => s + x[1], 0) / 12;
+/** Vadesi gelen tutarın r kadarı aynı vadeyle yenilenir; ufuk sonunda kalan son aya yazılır. */
+export function yenile(akis, r, ufuk = 120) {
+  const N = Math.max(1, akis.at(-1)[0]), top = akis.reduce((s, x) => s + x[1], 0), w = akis.map(([m, a]) => [Math.max(1, m), a / top]), gel = new Float64Array(ufuk + N + 2), R = []; let kal = top; for (const [m, p] of w) gel[m] += top * p;
+  for (let m = 1; m < ufuk; m++) { const g = gel[m]; if (!g) { R.push([m, 0]); continue; } const c = g * (1 - r); R.push([m, c]); kal -= c; for (const [k, p] of w) if (m + k < gel.length) gel[m + k] += g * r * p; } R.push([ufuk, Math.max(0, kal)]); return R;
+}
+/** Likidite karşılama oranı: giriş, çıkışın en çok yüzde 75'i kadar sayılır. */
+export const lko = (ykv, cikis, giris) => { const net = cikis - Math.min(giris, .75 * cikis); return { net, oran: net > 0 ? ykv / net : null }; };
+/** Kur şoku: net döviz pozisyonu ana sermayeyi, döviz kredileri risk ağırlıklı varlığı değiştirir. */
+export const kurSoku = ({ sermaye, rav, net, krediYP }, s) => { const o = sermaye + net * s, r = rav + krediYP * s; return { sermaye: o, rav: r, syr: o / r }; };
 /** 12 ay içinde yeniden fiyatlanan anaparanın faiz geliri etkisi. sok(ay): o ayda geçerli faiz değişimi, baz puan. */
 export function nfgEtkisi(akis, beta, sok) {
   let t = 0; for (const [m, a] of akis) if (m < 12) for (let j = m; j < 12; j++) t += a * beta * sok(j + .5) / 1e4 / 12; return t;
