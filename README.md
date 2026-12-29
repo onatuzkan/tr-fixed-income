@@ -23,6 +23,8 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 | `data/politika.json` | Politika faizi, koridor, PPK takvimi, kart faizleri | TCMB |
 | `data/beklenti.json` | Piyasa Katılımcıları Anketi, Enflasyon Raporu tahmini, mevduat bankaları bilançosu | TCMB |
 | `data/haber.json` | PPK karar metinleri ve resmi duyurular | TCMB, Hazine, SPK |
+| `data/eurobond.json` | 2021 sonrası eurobond ve yurt dışı kira sertifikası ihraçları | Hazine ve Maliye Bakanlığı |
+| `data/durum.json` | Her kaynağın son başarılı çekim günü | Güncelleme betikleri |
 | `data/spk.json` | Onaylanan borçlanma aracı ihraç tavanları | SPK |
 
 `npm run guncelle` hepsini yeniler. Python 3 ve `pip install xlrd pypdf` gerekir. Tek kaynak için: `python3 scripts/resmi.py spk`.
@@ -32,3 +34,9 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 364 günlük yıl, 182 (üç aylıkta 91) günlük kupon dönemi. Hazine'nin yayımladığı ihale bileşik faizlerinden ortalama fiyatı yaklaşık 0,02 TL içinde geri verir (`test/calc.test.mjs`). TÜFE'ye endekslilerde referans endeks Hazine yatırımcı kılavuzuna göre hesaplanır. Değişken faizlilerin gelecek kuponları varsayıma dayanır.
 
 `src/calc.js` fiyat ve getiri, `src/model.js` faiz yolu, eğri, enflasyon ve ALM, `src/metin.js` PPK metin analizi, `src/kabuk.js` kayan şerit ve kenar menü, `src/tablo.js` tablo görünümü ve CSV, `src/chart.js` grafikler, `src/v-*.js` bölümlerdir.
+
+`src/takvim.js` tatil ve ödeme günleri, `src/vergi.js` stopaj kararları, `src/guncel.js` veri gecikme uyarısı, `src/goreli.js` eğri oturtma ve taşıma, `src/portfoy.js` portföy, `src/eurobond.js` eurobond hesabıdır.
+
+## Elle güncellenenler
+
+DİBS stopajı için yeni bir Cumhurbaşkanı Kararı çıkınca `src/vergi.js` içindeki `KARAR` listesine satır eklenir. Eklenmezse 31.12.2026 sonrası alımlarda genel oran (%10) kullanılır. 2027 sonrası dini bayramlar `src/takvim.js` içinde hesaplanan tarihlerdir.

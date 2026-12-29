@@ -21,7 +21,7 @@ function boya(t) {
     const giris = h.some(c => c.querySelector('input')), cizim = h.some(c => c.querySelector('svg')), aralik = dolu.length && dolu.every(c => /^[%\d−-][\d.,% ]*( [–-] [%\d−-][\d.,% ]*)?$/.test(metin(c)) && !TARIH.test(metin(c)));
     tur[j] = j === 0 ? 'm' : cizim ? 'c' : giris || aralik || (say && say >= dolu.length * .6) ? 's' : 'm';
     for (const r of [b0, ...R, ...alt]) { const c = r.cells[j]; for (const x of 'msc') c.classList.toggle('k-' + x, tur[j] === x); if (r !== b0) c.dataset.b = metin(B[j]).replace(/ [↑↓]$/, ''); }
-    if (tur[j] !== 's' || giris || t.matches('.isi')) continue;
+    if (tur[j] !== 's' || giris || t.matches('.isi,.yalin')) continue;
     const isaretli = cz.some(x => x && (x.isaret || x.v < 0));
     h.forEach((c, i) => {
       const x = cz[i]; c.classList.remove('dg-a', 'dg-e'); if (!c.matches('.hucre')) c.style.removeProperty('--g'); if (!x) return;

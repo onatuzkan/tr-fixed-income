@@ -89,7 +89,7 @@ export function bars(el, o) {
   const fy = yon(o.fy || (v => n(v, 0))), H = o.h || 260, N = o.cats.length, top = o.cats.map((_, i) => o.stacks.reduce((s, k) => s + Math.max(0, k.v[i] || 0), 0)), dip = o.cats.map((_, i) => o.stacks.reduce((s, k) => s + Math.min(0, k.v[i] || 0), 0));
   const mx = Math.max(0, ...top) * 1.08 || (Math.min(...dip) < 0 ? 0 : 1), mn = Math.min(0, ...dip) * 1.08;
   const ciz = W => {
-    const yt = adimlar(mn, mx, 4), sol = Math.max(...yt.map(v => fy(v).length)) * 6.8 + 12, ust = 12, alt = 28, b = (W - sol - 8) / N, w = Math.min(o.kalin || 24, Math.max(1, b - (b > 6 ? 2 : .5)));
+    const yt = adimlar(mn, mx, 4), sol = Math.max(...yt.map(v => fy(v).length)) * 6.8 + 12, ust = 12, alt = 28, b = Math.max(1, (W - sol - 8) / N), w = Math.min(o.kalin || 24, Math.max(1, b - (b > 6 ? 2 : .5)));
     const Y = v => ust + (mx - v) / (mx - mn) * (H - ust - alt), at = Math.max(1, Math.ceil(N * (o.etg || 58) / (W - sol)));
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(o.ad || '')}">
 ${yt.map(v => `<line class="izg" x1="${sol}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${sol - 8}" y="${Y(v) + 4}" text-anchor="end">${esc(fy(v))}</text>`).join('')}

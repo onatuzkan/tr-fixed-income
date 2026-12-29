@@ -1,5 +1,6 @@
 // Hesap motoru. Tarihler "gün numarası" (1970'ten beri gün) olarak tutulur.
 // Hazine kuralı: kupon dönemi 182 (3 aylıkta 91) gün, yıl 364 gün. Kupon oranı dönemseldir.
+import { odemeGunu } from './takvim.js';
 export const YIL = 364;
 
 export const gun = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
@@ -29,11 +30,11 @@ export function tanimla({ isin, code, rate }) {
 export const donemGun = k => (k.sik === 4 ? 91 : 182);
 export const ihracGunu = k => { const n = KUPON_SAYISI[k.ay]; return n ? k.itfa - Math.round(n * 182) : null; };
 
-/** Kalan nakit akımları (100 nominal). Değişken faizlide k.cari sonrası kuponlar k.sonra varsayımıyla projekte edilir. */
+/** Kalan nakit akımları (100 nominal). t: kupon dönemi sonu (Hazine ve TCMB hesaplarının günü), o: paranın yattığı iş günü. Değişken faizlide k.cari sonrası kuponlar k.sonra varsayımıyla projekte edilir. */
 export function akimlar(k, valor) {
   const p = donemGun(k), a = [];
-  if (!k.sik) return [{ t: k.itfa, kupon: 0, ana: 100 }];
-  for (let t = k.itfa; t > valor; t -= p) a.unshift({ t, kupon: k.sonra != null && t > k.cari ? k.sonra : k.kupon, ana: t === k.itfa ? 100 : 0 });
+  if (!k.sik) return [{ t: k.itfa, o: odemeGunu(k.itfa), kupon: 0, ana: 100 }];
+  for (let t = k.itfa; t > valor; t -= p) a.unshift({ t, o: odemeGunu(t), kupon: k.sonra != null && t > k.cari ? k.sonra : k.kupon, ana: t === k.itfa ? 100 : 0 });
   return a;
 }
 
@@ -51,6 +52,13 @@ export function islemisFaiz(k, valor) {
 export function getiri(k, kirli, valor) {
   let a = -0.9, b = 20;
   for (let i = 0; i < 90; i++) { const m = (a + b) / 2; kirliFiyat(k, m, valor) > kirli ? a = m : b = m; }
+  return (a + b) / 2;
+}
+
+/** Aynı fiyatla, ödemeler gerçekten yatacakları iş günlerinde alınırsa bileşik getiri. */
+export function getiriFiili(k, kirli, valor) {
+  const F = akimlar(k, valor); let a = -0.9, b = 20;
+  for (let i = 0; i < 90; i++) { const m = (a + b) / 2; F.reduce((s, c) => s + (c.kupon + c.ana) / (1 + m) ** ((c.o - valor) / YIL), 0) > kirli ? a = m : b = m; }
   return (a + b) / 2;
 }
 

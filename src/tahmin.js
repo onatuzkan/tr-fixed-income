@@ -1,4 +1,5 @@
 // Beklenti modelinin veri bağlantısı: anket, eğri ve geçmiş hatalar burada birleşir.
+import { dibsStopaj, alimGunu } from './vergi.js';
 import * as c from './calc.js'; import * as m from './model.js';
 import { V, v0, PM, PPK, REPO, TUFE, seri, sabitVade, egriGun, GUNLER, VADELER, son, tufeYil } from './veri.js';
 export const B = V.beklenti, A = Object.fromEntries(Object.entries(B.anket).map(([k, x]) => [k, x.v])), sonA = k => A[k].at(-1)[1], ANKET_AY = A.faiz1.at(-1)[0];
@@ -63,14 +64,14 @@ export function yaris(h) { return [2, 3, 5, 7].map(j => { const T = TN[j], f = [
    Eğri şoku: son 12 ayın günlük kovaryansından, ufka göre ölçeklenmiş ortak normal çekiliş. Kısa faiz şoku 3 aylık vadenin şokudur ve ufka kadar doğrusal birikir.
    Enflasyon şoku: anketin yakın dönem hatası, faiz şokundan bağımsız. TÜFE'ye endekslide reel getiri sabittir. */
 export function urunler(d, ay, sabit, tufe, N = 2000) {
-  const h = Math.round(ay * 364 / 12), M = modelKur(d), rn = m.rasgele(11), st = PM.mevduat.stopaj / 100, P = enfYol(d.enfEk || 0), i0 = Math.max(0, P.findIndex(x => x.ay === sonAy)), E = structuredClone(TUFE);
+  const h = Math.round(ay * 364 / 12), M = modelKur(d), rn = m.rasgele(11), st = PM.mevduat.stopaj / 100, sd = dibsStopaj(alimGunu(v0)).oran / 100, net = x => x - Math.max(0, x - 1) * sd, P = enfYol(d.enfEk || 0), i0 = Math.max(0, P.findIndex(x => x.ay === sonAy)), E = structuredClone(TUFE);
   for (const x of P) (E[+x.ay.slice(0, 4)] ??= [])[+x.ay.slice(5) - 1] = x.endeks;
   const enf = P[i0 + ay].endeks / P[i0].endeks, ref = c.refEndeks(E, v0 + h) / c.refEndeks(E, v0), sE = HATA.tufe12.yakin.hata / 100 * ay / 12, kisa = 1 / (1 + M.spot(91));
   const ara = (z, T) => { const i = TN.findIndex(x => x >= T); return i < 0 ? z.at(-1) : !i ? z[0] : z[i - 1] + (z[i] - z[i - 1]) * (T - TN[i - 1]) / (TN[i] - TN[i - 1]); };
   const K = sabit.map(k => { const ak = c.akimlar(k, v0).map(f => [f.t - v0, f.kupon + f.ana]), z = m.zFark(ak, M.spot, k.kirli); return { k, z, once: ak.filter(f => f[0] <= h).reduce((s, [t, a]) => s + a * Math.exp(M.C[h] - M.C[t]), 0), sonra: ak.filter(f => f[0] > h).map(([t, a]) => [t - h, a, M.yeni(h, t - h)]) }; });
-  const bir = (z, ze) => { const k3 = z[0] / 100 * kisa, o = {}; K.forEach((x, i) => { o['k' + i] = (x.once + x.sonra.reduce((s, [T, a, y]) => s + a * (1 + Math.max(.01, y + ara(z, T) / 100)) ** (-T / c.YIL) * Math.exp(-x.z * T / c.YIL), 0)) / x.k.kirli; });
+  const bir = (z, ze) => { const k3 = z[0] / 100 * kisa, o = {}; K.forEach((x, i) => { o['k' + i] = (x.once + x.sonra.reduce((s, [T, a, y]) => s + a * (1 + Math.max(.01, y + ara(z, T) / 100)) ** (-T / c.YIL) * Math.exp(-x.z * T / c.YIL), 0)) / x.k.kirli; o['k' + i] = net(o['k' + i]); });
     o.tlref = Math.exp(Math.max(0, M.C[h] + k3 / 2 * h / c.YIL)); let w = 1; for (let g = 0; g < h; g += 92) w *= 1 + Math.max(0, (PM.mevduat.brut + M.yol(g) - F) / 100 + k3 * g / h) * (1 - st) * Math.min(92, h - g) / 365; o.mev = w;
-    o.enf = enf + ze * sE; o.tufe = (1 + tufe.y) ** (h / c.YIL) * (ref + ze * sE * Math.max(0, ay - 2.5) / ay); return o; };
+    o.enf = enf + ze * sE; o.tufe = (1 + tufe.y) ** (h / c.YIL) * (ref + ze * sE * Math.max(0, ay - 2.5) / ay); o.tufe = net(o.tufe); return o; };
   const kk = Math.sqrt(h * 252 / 365), S = []; for (let s = 0; s < N; s++) { const e = TN.map(rn), z = CHOL.map(r => r.reduce((a, q, j) => a + q * e[j], 0) * kk); S.push(bir(z, rn())); }
   return { taban: bir(TN.map(() => 0), 0), S };
 }

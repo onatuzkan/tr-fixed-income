@@ -1,7 +1,7 @@
 """Resmi istatistikleri çeker: TCMB EVDS, TCMB ihale dosyası, Hazine duyuruları, SPK bülteni.
 Çalıştırma: python3 scripts/resmi.py   (gerekli: pip install xlrd pypdf)
 Bir kaynak yanıt vermezse o dosyanın eski hali korunur ve çıkış kodu 1 olur."""
-import datetime as dt, html, io, json, pathlib, re, subprocess, sys
+import datetime as dt, html, io, json, pathlib, re, subprocess, sys, threading
 from concurrent.futures import ThreadPoolExecutor as Havuz
 import pypdf, xlrd
 
@@ -42,6 +42,7 @@ SERI = {  # ad: (kod, sıklık, başlangıç yılı, çarpan)
     'dibsSigorta': ('TP.DIBSYAZDEG.S128', 3, 2022, 1), 'dibsEmeklilik': ('TP.DIBSYAZDEG.S129', 3, 2022, 1), 'dibsHane': ('TP.DIBSYAZDEG.S14', 3, 2022, 1), 'dibsYabanci': ('TP.DIBSYAZDEG.S2', 3, 2022, 1),
     'dibsKisa': ('TP.DIBSVADE.C3.ST', 3, 2022, 1), 'dibsUzun': ('TP.DIBSVADE.C4.ST', 3, 2022, 1),
     'ozelFirma': ('TP.YIOSBAYAZDEG.S11T', 3, 2022, 1), 'ozelBanka': ('TP.YIOSBAYAZDEG.S122T', 3, 2022, 1), 'ozelDiger': ('TP.YIOSBAYAZDEG.S125T', 3, 2022, 1),
+    'ebPiyasa': ('TP.EBONDPIYDEG.ST', 3, 2022, 1), 'ebYazili': ('TP.EBONDYAZDEG.ST', 3, 2022, 1),
     'eurobond': ('TP.EBONDVADE.C8.ST', 3, 2022, 1), 'eurobondUsd': ('TP.EBONDVADE.C5.ST', 3, 2022, 1), 'eurobondEur': ('TP.EBONDVADE.C6.ST', 3, 2022, 1), 'eurobondJpy': ('TP.EBONDVADE.C7.ST', 3, 2022, 1),
     'tufe': ('TP.GENENDEKS.T1', 5, 2017, 1), 'bekPiyasa': ('TP.ENFBEK.PKA12ENF', 5, 2022, 1), 'bekReel': ('TP.ENFBEK.IYA12ENF', 5, 2022, 1), 'bekHane': ('TP.ENFBEK.HBA12ENF', 5, 2022, 1),
     'icBorc': ('TP.KB.A09', 5, 2017, 1),
@@ -204,6 +205,29 @@ def hazine():
     assert itfa and tak and d and c['ihaleSonuc'] and c['dogrudan']
     yaz('hazine.json', c)
 
+def eurobond():
+    """Hazine'nin yurt dışı tahvil ve kira sertifikası ihraçları: sonuç duyurularındaki yıllık özet tablolar. Eski yıllar değişmediği için dosyada birikir."""
+    yol = KOK / 'eurobond.json'; eski = json.loads(yol.read_text(encoding='utf8')) if yol.exists() else {'satir': []}
+    bas = f'{BUGUN.year - 1}-01-01' if len(eski['satir']) > 15 else '2021-01-01'; P = []
+    for n in range(1, 16):
+        try: q = json.loads(al('-G', 'https://www.hmb.gov.tr/portal/v2//posts', '-d', 'categories=35', '-d', 'per_page=100', '-d', f'page={n}', '-d', f'after={bas}T00:00:00', '-d', '_fields=id,date,title,content'))
+        except RuntimeError: break
+        P += q
+        if len(q) < 100: break
+    S = {(r[0], r[3]): r for r in eski['satir']}; say = 0
+    P = [p for p in P if re.search(r'Tarihli .*(Tahvil|Kira Sertifikası) İhrac.*Sonucuna', duz(p['title']['rendered']))]
+    for p in sorted(P, key=lambda p: p['date']):
+        l = re.findall(r'https?://[^"\' ]+?\.pdf', p['content']['rendered'])
+        if not l: continue
+        try: x = re.sub(r'[ \t]+', ' ', pdf(l[0])); say += 1
+        except RuntimeError: continue  # eski duyurulardan bazılarının dosyası kaldırılmış; tablo yılın sonraki duyurusunda yine var
+        for m in re.finditer(r'(\d\d\.\d\d\.\d{4}) (ABD [Dd]oları|Avro|Dolar)(\**) ?([\d,]+) milyar\s+(\d\d\.\d\d\.\d{4}) ([\d,]+) ([\d,]+) ([\d,]+) (UST|MS) ?\+ ?([\d,]+) ?bp', x):
+            kup, fiy, get = tr(m[6]), tr(m[7]), tr(m[8]); once = S.get((nokta(m[1]), nokta(m[5])))
+            tur = 'Kira sertifikası' if 'Kira Sertifikası İhracının' in duz(p['title']['rendered']) and nokta(m[1]) >= p['date'][:10] else 'ESG tahvil' if m[3] or ('eşil' in duz(p['title']['rendered']) and nokta(m[1]) >= p['date'][:10]) else 'Tahvil'
+            S[(nokta(m[1]), nokta(m[5]))] = [nokta(m[1]), 'EUR' if m[2] == 'Avro' else 'USD', tr(m[4]), nokta(m[5]), kup, fiy, get, m[9], tr(m[10]), once[9] if once and tur == 'Tahvil' else tur]
+    assert say and len(S) >= 7
+    yaz('eurobond.json', {'cekim': str(BUGUN), 'satir': sorted(S.values())})
+
 def tablo2(u):
     r = [[duz(c) for c in re.findall(r'<t[dh].*?</t[dh]>', x, re.S)] for x in re.findall(r'<tr.*?</tr>', al(u).decode('utf8', 'ignore'), re.S)]
     return next(x for x in r if re.match(r'\d{1,2}/\d{1,2}/20\d\d$', x[0]))
@@ -313,11 +337,19 @@ def haber():
     assert len(P) >= 25 and len(akis) > 20, f'{len(P)} karar, {len(akis)} duyuru'
     yaz('haber.json', {'cekim': str(BUGUN), 'ppk': P, 'ozet': ozet[:1] and max(ozet), 'akis': akis})
 
+KILIT = threading.Lock()
+def durum(ad, oldu=True):
+    """Her kaynağın son deneme ve son başarı günü; site eski veriyi ziyaretçiye bununla bildirir."""
+    with KILIT:
+        f = KOK / 'durum.json'; d = json.loads(f.read_text()) if f.exists() else {}
+        d[ad] = {'deneme': str(BUGUN), 'basari': str(BUGUN) if oldu else d.get(ad, {}).get('basari')}
+        f.write_text(json.dumps(d, indent=1, sort_keys=True) + '\n')
+
 if __name__ == '__main__':
-    isler = [istatistik, fiyatlar, ihaleler, hazine, politika, spk, beklenti, haber]
+    isler = [istatistik, fiyatlar, ihaleler, hazine, eurobond, politika, spk, beklenti, haber]
     if sys.argv[1:]: isler = [i for i in isler if i.__name__ in sys.argv[1:]]
     def dene(i):
-        try: i(); return True
-        except Exception as e: print('HATA', i.__name__, type(e).__name__, str(e)[:300]); return False
+        try: i(); durum(i.__name__); return True
+        except Exception as e: durum(i.__name__, False); print('HATA', i.__name__, type(e).__name__, str(e)[:300]); return False
     with Havuz(3) as h: sonuc = list(h.map(dene, isler))
     sys.exit(0 if all(sonuc) else 1)

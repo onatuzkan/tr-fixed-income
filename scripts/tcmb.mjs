@@ -40,5 +40,7 @@ if (import.meta.filename === process.argv[1]) {
     if ([0, 6].includes(new Date(s.gun).getUTCDay())) { ok++; continue; } // hafta sonu dosyası son iş gününün tekrarıdır
     fs.writeFileSync(`${kls}/${s.gun}.csv`, s.kiymet); fs.writeFileSync(`${kls}/${s.gun}.strips.csv`, s.strip); ok++; console.log(`dibs${n}: ${s.gun}`);
   } catch (e) { console.error(`dibs${n}: ${e.message}${e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : ''}`); }
+  const df = path.resolve(kls, '../durum.json'), du = fs.existsSync(df) ? JSON.parse(fs.readFileSync(df)) : {}, bg = new Date().toISOString().slice(0, 10); // site eski veriyi bununla bildirir
+  du.tcmb = { deneme: bg, basari: ok ? bg : du.tcmb?.basari ?? null }; fs.writeFileSync(df, JSON.stringify(du, null, 1) + '\n');
   if (!ok) { console.error('Hiçbir dosya alınamadı, veri değişmedi.'); process.exit(1); }
 }

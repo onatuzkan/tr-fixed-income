@@ -6,9 +6,11 @@ import piyasa from './v-piyasa.js'; import kiymetler from './v-kiymetler.js'; im
 import faizler from './v-faizler.js'; import stok from './v-stok.js'; import kaynakca from './v-kaynakca.js';
 import senaryo from './v-senaryo.js'; import ihraclar from './v-ihraclar.js'; import kredi from './v-kredi.js'; import ogren from './v-ogren.js';
 import beklenti from './v-beklenti.js'; import alm from './v-alm.js'; import haber from './v-haber.js';
+import goreli from './v-goreli.js'; import portfoy from './v-portfoy.js'; import karsilastir from './v-karsilastir.js'; import eurobond from './v-eurobond.js';
+import { degistir } from './izle.js'; import { uyari } from './guncel.js';
 
-const SAYFA = { piyasa: ['Genel bakış', piyasa], egriler: ['Verim eğrisi', egriler], faizler: ['Faizler ve enflasyon', faizler], kiymetler: ['Kıymetler', kiymetler], kiymet: ['Tahvil laboratuvarı', kiymet], senaryo: ['Senaryo', senaryo], beklenti: ['Beklentiler', beklenti], alm: ['ALM laboratuvarı', alm], haber: ['PPK ve haberler', haber], ihraclar: ['İhraçlar', ihraclar], stok: ['Stok ve yatırımcı', stok], kredi: ['Kredi', kredi], ogren: ['Öğren', ogren], kaynakca: ['Kaynakça', kaynakca] };
-const GRUP = [['Piyasa', 'piyasa egriler faizler'], ['Kıymet', 'kiymetler kiymet senaryo'], ['Beklenti ve risk', 'beklenti alm haber'], ['Borçlanma', 'ihraclar stok'], ['Araç ve bilgi', 'kredi ogren kaynakca']];
+const SAYFA = { piyasa: ['Genel bakış', piyasa], egriler: ['Verim eğrisi', egriler], faizler: ['Faizler ve enflasyon', faizler], kiymetler: ['Kıymetler', kiymetler], kiymet: ['Tahvil laboratuvarı', kiymet], senaryo: ['Senaryo', senaryo], goreli: ['Göreli değer', goreli], karsilastir: ['Karşılaştır ve izle', karsilastir], portfoy: ['Portföy', portfoy], eurobond: ['Eurobond', eurobond], beklenti: ['Beklentiler', beklenti], alm: ['ALM laboratuvarı', alm], haber: ['PPK ve haberler', haber], ihraclar: ['İhraçlar', ihraclar], stok: ['Stok ve yatırımcı', stok], kredi: ['Kredi', kredi], ogren: ['Öğren', ogren], kaynakca: ['Kaynakça', kaynakca] };
+const GRUP = [['Piyasa', 'piyasa egriler faizler'], ['Kıymet', 'kiymetler kiymet karsilastir goreli'], ['Portföy ve senaryo', 'portfoy senaryo'], ['Beklenti ve risk', 'beklenti alm haber'], ['Borçlanma', 'ihraclar eurobond stok'], ['Araç ve bilgi', 'kredi ogren kaynakca']];
 const isaretle = kabuk(GRUP, SAYFA);
 const git = s => { if (location.hash === '#' + s) ac(); else location.hash = s; };
 function ac() {
@@ -19,7 +21,7 @@ function ac() {
   document.title = (s === 'piyasa' ? '' : s === 'kiymet' && isin ? isin + ' · ' : SAYFA[s][0] + ' · ') + 'Sabit getiri terminali'; scrollTo(0, 0);
 }
 addEventListener('hashchange', ac);
-document.addEventListener('click', e => { const r = e.target.closest('tr[data-git]'); if (r && !e.target.closest('a,button') && !getSelection().toString()) git(r.dataset.git); });
+document.addEventListener('click', e => { const y = e.target.closest('[data-yildiz]'); if (y) { e.preventDefault(); degistir(y.dataset.yildiz); return; } const r = e.target.closest('tr[data-git]'); if (r && !e.target.closest('a,button') && !getSelection().toString()) git(r.dataset.git); });
 
 /* Komut kutusu: ISIN, itfa yılı veya bölüm adı */
 const ara = $('#ara'), oner = $('#oneri'); let sec = 0, bulunan = [];
@@ -42,4 +44,5 @@ new MutationObserver(temaYaz).observe(kok, { attributes: true, attributeFilter: 
 // Kaydırıcının dolu kısmı
 const doldurIz = () => $$('input[type=range]').forEach(r => r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%'));
 for (const o of ['input', 'click', 'hashchange']) addEventListener(o, () => requestAnimationFrame(doldurIz));
+const uy = uyari(); $('#uyari').hidden = !uy; $('#uyari').innerHTML = uy;
 temaYaz(); ac(); tablolar($('#govde')); doldurIz();
