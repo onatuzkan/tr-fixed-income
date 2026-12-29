@@ -5,7 +5,7 @@ import { kay } from './kaynak.js';
 import * as c from './calc.js';
 
 const yF = v => n(v, v % 1 ? 1 : 0), bp = (a, b) => Math.round((a - b) * 100);
-export const ok = (x, birim = 'bp', d = 0, tersi = true) => x == null || !isFinite(x) ? '<span class="sifir">–</span>' : Math.abs(x) < .5 * 10 ** -d ? `<span class="sifir">0 ${birim}</span>` : `<span class="${(x > 0) === tersi ? 'eksi' : 'arti'}">${x > 0 ? '▲' : '▼'} ${n(Math.abs(x), d)} ${birim}</span>`;
+export const ok = (x, birim = 'bp', d = 0) => x == null || !isFinite(x) ? '<span class="sifir">–</span>' : Math.abs(x) < .5 * 10 ** -d ? `<span class="sifir">0 ${birim}</span>` : `<span class="${x > 0 ? 'arti' : 'eksi'}">${x > 0 ? '▲' : '▼'} ${n(Math.abs(x), d)} ${birim}</span>`;
 const kpi = (ad, deger, alt, d, renk = 1, git = '') => `<a class="kpi" href="#${git}"><span>${ad}</span><b>${deger}</b><small>${alt}</small>${d ? kivil(d, { w: 120, h: 30, renk }) : ''}</a>`;
 export default function (root, git) {
   const d = durum('piyasa2', { karsi: 30 }), L = liste(SON), y2 = sabitVade(728), y5 = sabitVade(1820), y8 = sabitVade(2912), b = s => s.at(-1)[1], gd = s => ok(bp(b(s), s.at(-2)[1])), ad = s => ok(bp(b(s), geriBak(s, 30)[1]));
@@ -22,7 +22,7 @@ export default function (root, git) {
   ${kpi('TLREF', '%' + n(PM.tlref.deger), `fonlama maliyeti %${n(PM.aofm)}`, y1(seri('tlref')), 2, 'faizler')}
   ${kpi('TÜFE yıllık', '%' + n(b(tufeYil)), `${SON_TUFE.ad}, aylık %${n(b(tufeAy))}`, tufeYil.slice(-24), 4, 'faizler')}
   ${kpi('12 ay beklenti', '%' + n(b(bek)), `önceki ay %${n(bek.at(-2)[1])}`, bek.slice(-24), 4, 'faizler')}
-  ${kpi('Yabancı DİBS', `$${n(son('yabStok')[1] / 1e3, 1)} mr`, `13 haftada ${ok(y13 / 1e3, 'mr $', 1, false)}`, seri('yabStok').slice(-52), 1, 'stok')}
+  ${kpi('Yabancı DİBS', `$${n(son('yabStok')[1] / 1e3, 1)} mr`, `13 haftada ${ok(y13 / 1e3, 'mr $', 1)}`, seri('yabStok').slice(-52), 1, 'stok')}
   ${kpi('USD/TRY', n(PM.usdtry, 4), `yıllık ${ok((PM.usdtry / once('usd', 364)[1] - 1) * 100, '%', 1)}`, y1(seri('usd')), 0, 'kaynakca')}</div>
   <div class="iki yedi">
    ${figur('py-egri', 'Verim eğrisi', 'Nokta sabit getirili bir ISIN, çizgi strip fiyatlarından kurulan spot eğridir. Kıymeti açmak için noktaya tıkla.', kay('fiyat')).replace('<div class="eylem">', `<div class="eylem">${dilim('py-karsi', [[7, '1 hafta'], [30, '1 ay'], [91, '3 ay'], [182, '6 ay'], [364, '1 yıl']], d.karsi)}`)}
@@ -37,7 +37,7 @@ export default function (root, git) {
    ${figur('py-yab', 'Yurt dışı yerleşiklerin haftalık DİBS alımı', 'Milyon dolar, net kesin alım. Son 26 hafta', kay('stok'))}
    ${figur('py-enf', 'Enflasyon ve beklenti', 'TÜFE yıllık değişim ve piyasa katılımcılarının 12 ay sonrası beklentisi, %', kay('tufe', 'beklenti'), '1Y 3Y Tümü')}</div>`;
 
-  $('#py-vade').innerHTML = `<thead><tr><th>Vade</th><th>Getiri</th><th>1 gün</th><th>1 hafta</th><th>1 ay</th><th>1 yıl</th><th>12 ay</th></tr></thead><tbody>${[[91, '3 ay'], [182, '6 ay'], [364, '1 yıl'], [728, '2 yıl'], [1092, '3 yıl'], [1820, '5 yıl'], [2548, '7 yıl'], [2912, '8 yıl']].map(([g, a]) => { const s = sabitVade(g), z = b(s), q = x => ok(bp(z, geriBak(s, x)[1]), ''); return `<tr><td>${a}</td><td><b>${n(z)}</b></td><td>${ok(bp(z, s.at(-2)[1]), '')}</td><td>${q(7)}</td><td>${q(30)}</td><td>${q(364)}</td><td>${kivil(s, { w: 78, h: 20, alan: false })}</td></tr>`; }).join('')}<tr class="ara"><td>8Y − 2Y</td><td><b>${n(e0, 0)}</b></td><td>${ok(e0 - egim.at(-2)[1], '', 0, false)}</td><td>${ok(e0 - geriBak(egim, 7)[1], '', 0, false)}</td><td>${ok(e0 - geriBak(egim, 30)[1], '', 0, false)}</td><td>${ok(e0 - geriBak(egim, 364)[1], '', 0, false)}</td><td>${kivil(egim, { w: 78, h: 20, alan: false, renk: 3 })}</td></tr></tbody>`;
+  $('#py-vade').innerHTML = `<thead><tr><th>Vade</th><th>Getiri</th><th>1 gün</th><th>1 hafta</th><th>1 ay</th><th>1 yıl</th><th>12 ay</th></tr></thead><tbody>${[[91, '3 ay'], [182, '6 ay'], [364, '1 yıl'], [728, '2 yıl'], [1092, '3 yıl'], [1820, '5 yıl'], [2548, '7 yıl'], [2912, '8 yıl']].map(([g, a]) => { const s = sabitVade(g), z = b(s), q = x => ok(bp(z, geriBak(s, x)[1]), ''); return `<tr><td>${a}</td><td><b>${n(z)}</b></td><td>${ok(bp(z, s.at(-2)[1]), '')}</td><td>${q(7)}</td><td>${q(30)}</td><td>${q(364)}</td><td>${kivil(s, { w: 78, h: 20, alan: false })}</td></tr>`; }).join('')}<tr class="ara"><td>8Y − 2Y</td><td><b>${n(e0, 0)}</b></td><td>${ok(e0 - egim.at(-2)[1], '', 0)}</td><td>${ok(e0 - geriBak(egim, 7)[1], '', 0)}</td><td>${ok(e0 - geriBak(egim, 30)[1], '', 0)}</td><td>${ok(e0 - geriBak(egim, 364)[1], '', 0)}</td><td>${kivil(egim, { w: 78, h: 20, alan: false, renk: 3 })}</td></tr></tbody>`;
   const sab = L.filter(k => (k.tur === 'sabit' && !k.kira || k.tur === 'iskontolu') && k.kalan > 20), i1 = GUNLER.length - 1;
   const egriD = i => { const e = egriGun(i), t = GUNLER[i]; return Array.from({ length: 80 }, (_, j) => { const q = 30 + (Math.min(e.son - t, 3180) - 30) * j / 79; return [yil(q), e.spot(t + q) * 100]; }); };
   const ciz = () => { const i = gunIndis(v0 - +d.karsi);

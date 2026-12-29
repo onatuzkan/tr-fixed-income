@@ -6,8 +6,9 @@
 <script>try{const t=localStorage.getItem('sgt-tema');if(t&&!document.documentElement.dataset.theme)document.documentElement.dataset.theme=t}catch{}</script>
 <style>/*STIL*/</style></head><body>
 <a class="atla" href="#icerik" onclick="event.preventDefault();document.querySelector('main').focus()">İçeriğe geç</a>
-<div id="yan"><a class="ad" href="#piyasa">Sabit Getiri <br>Terminali</a><nav id="menu" aria-label="Bölümler"></nav><p id="gun"></p></div>
-<div id="govde"><div id="ust"><div id="arakutu"><input id="ara" data-serbest type="search" role="combobox" aria-expanded="false" aria-controls="oneri" autocomplete="off" placeholder="ISIN, itfa yılı veya bölüm ara  ( / )" aria-label="ISIN, itfa yılı veya bölüm ara"><ul id="oneri" role="listbox" hidden></ul></div><div id="seviye" class="scroll"></div><button id="tema" class="dug"></button></div>
+<div id="serit" role="region" aria-label="Piyasa şeridi"></div>
+<div id="yan"><a class="ad" href="#piyasa">Sabit Getiri <span>Terminali</span></a><nav id="menu" aria-label="Bölümler"></nav><p id="gun"></p></div><div id="perde" hidden></div>
+<div id="govde"><div id="ust"><button type="button" id="menu-dug" aria-controls="yan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><p id="yol"></p><div id="arakutu"><input id="ara" data-serbest type="search" role="combobox" aria-expanded="false" aria-controls="oneri" autocomplete="off" placeholder="ISIN, itfa yılı veya bölüm ara  ( / )" aria-label="ISIN, itfa yılı veya bölüm ara"><ul id="oneri" role="listbox" hidden></ul></div><button id="tema" class="dug"></button></div>
 <main id="icerik"></main>
 <footer>Fiyatlar TCMB'nin yayımladığı gösterge niteliğindeki değerlerdir, işlem fiyatı değildir. Yöntem ve kaynakların tamamı <a href="#kaynakca">Kaynakça</a> sayfasında. Yatırım tavsiyesi değildir.</footer></div>
 <script>/*VERI*/</script><script>/*KOD*/</script></body></html>
