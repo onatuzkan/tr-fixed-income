@@ -188,3 +188,4 @@ td .dug{min-height:26px;font-size:12.5px;padding:2px 9px}.kpi b .arti,.kpi b .ek
 @media print{.rapor section{display:block}.rapor :is(td,th){height:auto!important;line-height:1.3;padding:2px 5px!important}.rapor{gap:8px}.rapor h2{margin-bottom:3px}.rapor li,.rapor dl div{padding:2px 0}#ra-egri svg{max-height:185px}}
 @media(max-width:640px){#al-ltab :is(th,td):nth-child(3){display:none}main table select.hs{min-width:86px}}
 #il-kun td{white-space:normal}
+.fonf{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soluk)}.fonf input.hc{width:72px}

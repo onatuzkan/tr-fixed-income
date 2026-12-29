@@ -13,6 +13,12 @@ export function sokluDeger(k, v, s, kuponF) {
   if (k.tur === 'degisken') { const x = sokAt(s, .25), yb = Math.max(-.9, k.yp + x * (1 + k.yp)); return c.kirliFiyat({ ...k, sonra: kuponF(x, k) }, yb, v); }
   return c.kirliFiyat(k, Math.max(-.9, k.y + sokAt(s, k.r.mac)), v);
 }
+/** Alıştan bugüne toplam kazanç, birim değer başına. kuponlar: [{t, tutar}]; stopaj oran (0–1), fiyat farkı ve kuponun toplam kazancına uygulanır; E(t): fonlanan liranın büyümesi. */
+export function toplamGetiri({ alis, v, fiyat, deger, kuponlar = [], stopaj = 0, E }) {
+  const fark = deger - fiyat, kupon = kuponlar.reduce((s, x) => s + x.tutar, 0), brut = fark + kupon, vergi = stopaj * Math.max(0, brut), net = brut - vergi, gun = v - alis, donem = net / fiyat;
+  const e0 = E?.(alis), e1 = E?.(v), fon = e0 && e1 ? fiyat * (e1 / e0 - 1) - kuponlar.reduce((s, x) => s + x.tutar * (e1 / E(x.t) - 1), 0) : null; // alınan kupon borcu azaltır
+  return { fark, kupon, brut, vergi, net, gun, donem, yillik: gun >= 30 && donem > -1 ? (1 + donem) ** (c.YIL / gun) - 1 : null, fon, kalan: fon == null ? null : net - fon };
+}
 /** 1 baz puanlık değişimin birim değere etkisi (nominal faiz ya da TÜFE'ye endekslide reel faiz). */
 export const dv01 = (k, v, kuponF) => { const a = k.tur === 'tufe' ? 'reel' : 'par'; return (sokluDeger(k, v, { [a]: -1 }, kuponF) - sokluDeger(k, v, { [a]: 1 }, kuponF)) / 2; };
 /** Beklenen ödemeler: [{o, kupon, ana}] TL, N nominal için. endeks(t): TÜFE endeks oranı. */

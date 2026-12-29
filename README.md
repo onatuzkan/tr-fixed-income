@@ -36,7 +36,7 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 
 `src/calc.js` fiyat ve getiri, `src/model.js` faiz yolu, eğri, enflasyon ve ALM, `src/metin.js` PPK metin analizi, `src/kabuk.js` kayan şerit ve kenar menü, `src/tablo.js` tablo görünümü ve CSV, `src/chart.js` grafikler, `src/v-*.js` bölümlerdir.
 
-`src/takvim.js` tatil ve ödeme günleri, `src/vergi.js` stopaj kararları, `src/guncel.js` veri gecikme uyarısı, `src/goreli.js` eğri oturtma ve taşıma, `src/portfoy.js` portföy, `src/eurobond.js` eurobond hesabıdır.
+`src/takvim.js` tatil ve ödeme günleri, `src/vergi.js` stopaj kararları, `src/guncel.js` veri gecikme uyarısı, `src/goreli.js` eğri oturtma ve taşıma, `src/portfoy.js` portföy, `src/risk.js` VaR ve vade vade DV01, `src/karne.js` ucuz/pahalı sinyalinin geçmiş sınaması, `src/eurobond.js` eurobond hesabıdır.
 
 `src/v-ozet.js` açılış sayfası, `src/masa.js` TCMB rezerv ve likidite hesabı, `src/olay.js` PPK dosyası ve olay incelemesi, `src/gundem.js` takvim, `src/dosya.js` tarayıcıda Excel/CSV okuma, `src/v-dogrula.js` hesapların resmi sonuçlarla karşılaştırmasıdır.
 

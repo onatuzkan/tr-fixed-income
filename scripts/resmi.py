@@ -288,7 +288,7 @@ ANKET = {  # Piyasa Katılımcıları Anketi, uygun ortalamalar
     'faiz1Sap': 'TP.BEK.S04.F.S', 'faiz1Min': 'TP.BEK.S04.F.K', 'faiz1Mak': 'TP.BEK.S04.F.B', 'faiz1Mod': 'TP.BEK.S04.F.D', 'faiz1Say': 'TP.BEK.S04.F.X', 'faiz2Sap': 'TP.BEK.S04.G.S', 'faiz12Sap': 'TP.BEK.S04.D.S', 'tufe12Sap': 'TP.BEK.S01.E.S'}
 SEKTOR = {  # Mevduat bankaları, bin TL; faizler %
     'aktif': 'TP.PB.K40', 'kredi': 'TP.PB.K18', 'menkul': 'TP.PB.K15', 'zk': 'TP.PB.K23', 'mb': 'TP.PB.K07', 'mevduat': 'TP.PB.S01', 'repo': 'TP.PB.S04', 'alinan': 'TP.PB.S07', 'ihrac': 'TP.PB.S20', 'sermayeBenzeri': 'TP.PB.S121', 'ozkaynak': 'TP.PB.S28',
-    'mevTL': 'TP.KM.G01', 'mevTLvadesiz': 'TP.KM.G02', 'mevTL1': 'TP.KM.G15', 'mevTL3': 'TP.KM.G22', 'mevTL6': 'TP.KM.G29', 'mevTL12': 'TP.KM.G36', 'mevYP': 'TP.KM.G49', 'mevAltin': 'TP.KM.G46',
+    'mevTL': 'TP.KM.G01', 'mevTLvadesiz': 'TP.KM.G02', 'mevTL1': 'TP.KM.G15', 'mevTL3': 'TP.KM.G22', 'mevTL6': 'TP.KM.G29', 'mevTL12': 'TP.KM.G36', 'mevYP': 'TP.KM.G49', 'mevYPvadesiz': 'TP.KM.G50', 'mevYP1': 'TP.KM.G53', 'mevYP3': 'TP.KM.G54', 'mevYP6': 'TP.KM.G55', 'mevYP12': 'TP.KM.G56', 'mevAltin': 'TP.KM.G46',
     'kKonut': 'TP.KM.B11', 'kTasit': 'TP.KM.B12', 'kIhtiyac': 'TP.KM.B13', 'kKart': 'TP.KM.B14', 'fTuketici': 'TP.BKR.TRY.KTFTUK', 'fTicari': 'TP.BKR.TRY.KTF18', 'fMev': 'TP.MT210AGS.TRY.MT06', 'fMev1': 'TP.MT210AGS.TRY.MT01', 'fMev3': 'TP.MT210AGS.TRY.MT02', 'fMev6': 'TP.MT210AGS.TRY.MT03', 'fMev12': 'TP.MT210AGS.TRY.MT04'}
 
 # Bankacılık sektörü (tüm bankalar, yurt içi şubeler) TL ve döviz ayrımı, bin TL → milyar TL; haftalık. Her kalem alt serilerin toplamıdır.

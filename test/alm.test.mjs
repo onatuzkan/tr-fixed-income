@@ -15,7 +15,7 @@ test('Likidite karşılama oranı: giriş, çıkışın yüzde 75’iyle sınır
 test('Kur şoku: pozisyon sıfırken de döviz kredisi oranı düşürür', () => { const x = { sermaye: 16, rav: 100, net: 0, krediYP: 50 }; yakin(m.kurSoku(x, 0).syr, .16); yakin(m.kurSoku(x, .2).syr, 16 / 110); yakin(m.kurSoku({ ...x, net: 5 }, .2).sermaye, 17); });
 test('Bilanço dosyasında erken ödeme ve para sütunu', () => {
   const { S, H } = bilancoCoz([['Kalem', 'Yön', 'Tutar', 'Faiz %', 'Süre (ay)', 'Biçim', 'Geçişkenlik', 'Erken ödeme %', 'Para'], ['Konut', 'varlık', '100', '33', '84', 'eşit', '1', '12', 'TL'], ['USD kredi', 'varlık', '50', '9', '24', 'eşit', '1', '', 'USD'], ['Mevduat', 'yükümlülük', '120', '40', '1', 'eşit', '1', '5', '']]);
-  assert.equal(H.length, 0); assert.deepEqual(S.map(x => [x[8], x[9]]), [[12, 'TL'], [0, 'YP'], [0, 'TL']]);
+  assert.equal(H.length, 0); assert.deepEqual(S.map(x => [x[8], x[9]]), [[12, 'TL'], [0, 'USD'], [0, 'TL']]);
   assert.equal(bilancoCoz([['Kredi', 'varlık', '10', '40', '12', 'eşit', '1']]).S[0][9], 'TL');
 });
 test('Aynı gün açıklanan ikinci valör atılır, seriler hizalı kalır', () => {

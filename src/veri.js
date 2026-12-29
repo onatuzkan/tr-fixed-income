@@ -101,6 +101,15 @@ export const seyir = isin => fiyatlar(isin).map(([t, v]) => [veriGunu(t), v]);
 /** Kıymetin günlük bileşik getiri geçmişi (veri gününe göre), %. Yalnız kuponu sabit ve TÜFE'ye endeksli kıymetlerde anlamlıdır. */
 export const getiriler = isin => gc[isin] ??= (() => { const s = satirBul(isin); if (!s) return []; const k = c.tanimla(s); if (!['sabit', 'iskontolu', 'tufe'].includes(k.tur)) return [];
   return fiyatlar(isin).map(([t, v]) => [veriGunu(t), olc(s, t, v).y * 100]).filter(p => isFinite(p[1])); })();
+/** (a, b] arasında ödenen kuponlar, birim değer başına TL. Değişken faizlide oranı bilinmeyen eski kupon eksik işaretlenir. */
+export function odenenKupon(isin, a, b) {
+  const s = satirBul(isin), k = s && c.tanimla(s), R = []; if (!k?.sik || k.tur === 'ozel') return R; const f = ['altin', 'doviz'].includes(k.tur) ? fiyatlar(isin) : null;
+  for (let t = k.itfa; t > a; t -= c.donemGun(k)) if (t <= b) { const o = k.tur === 'degisken' ? G.oran[isin]?.findLast(x => c.gun(x[0]) < t)?.[1] : k.kupon, e = k.tur === 'tufe' ? c.endeksOrani(TUFE, k, t) : f ? (q => (q ? q[1] / 100 : null))(f.findLast(p => p[0] <= t)) : 1; R.unshift({ t, tutar: o == null || e == null ? 0 : o * e, eksik: o == null || e == null }); }
+  return R;
+}
+const EN = seri('tlrefEndeks'), TL = son('tlref')[1];
+/** t gününe kadar 1 liranın TLREF ile bileşik büyümesi (BIST TLREF endeksi); endeksin son gününden sonrası son oranla uzatılır, başından öncesi bilinmez. */
+export const tlrefBuyume = t => { if (t < EN[0][0]) return null; const p = EN.findLast(x => x[0] <= t); return p[1] * (1 + TL / 36500 * (t - p[0])); };
 /** n takvim günü öncesine göre toplam getiri (kuponlar dahil, yeniden yatırımsız), oran. */
 export function donemGetiri(isin, n) {
   const f = fiyatlar(isin), t0 = v0 - n, b = f.findLast(p => p[0] <= t0); if (!b || t0 - b[0] > 6) return null;

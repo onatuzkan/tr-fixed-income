@@ -5,6 +5,8 @@ import { kay } from './kaynak.js';
 import * as c from './calc.js';
 
 const yF = v => n(v, v % 1 ? 1 : 0), bp = (a, b) => Math.round((a - b) * 100);
+/** Bir tahvilin getiri değişimi: ok yönü getiriyi, renk fiyat etkisini gösterir (getiri artışı elinde tutan için kayıptır). */
+export const okF = (x, birim, d) => ok(x, birim, d).replace(/arti|eksi/, a => (a === 'arti' ? 'eksi' : 'arti'));
 export const ok = (x, birim = 'bp', d = 0) => x == null || !isFinite(x) ? '<span class="sifir">–</span>' : Math.abs(x) < .5 * 10 ** -d ? `<span class="sifir">0 ${birim}</span>` : `<span class="${x > 0 ? 'arti' : 'eksi'}">${x > 0 ? '▲' : '▼'} ${n(Math.abs(x), d)} ${birim}</span>`;
 const kpi = (ad, deger, alt, d, renk = 1, git = '') => `<a class="kpi" href="#${git}"><span>${ad}</span><b>${deger}</b><small>${alt}</small>${d ? kivil(d, { w: 120, h: 30, renk }) : ''}</a>`;
 export default function (root, git) {
@@ -50,7 +52,7 @@ export default function (root, git) {
   zaman($('#py-enf'), { h: 240, uc: true, varsayilan: '3Y', fxt: ayAdi, fy: pf, series: [{ ad: 'TÜFE yıllık', renk: 4, d: tufeYil }, { ad: '12 ay sonrası beklenti', renk: 1, d: bek }] });
   const ya = seri('yabAkim').slice(-26); bars($('#py-yab'), { h: 240, cats: ya.map(p => tarih(p[0]).slice(0, 5)), tam: ya.map(p => `${tarih(p[0])} haftası`), stacks: [{ ad: 'milyon $', renk: 1, eksi: 2, v: ya.map(p => p[1]) }] });
   const har = L.filter(k => k.dy != null && k.kalan > 90 && !k.kira && k.tur !== 'tufe').sort((a, z) => Math.abs(z.dy) - Math.abs(a.dy)).slice(0, 8);
-  $('#py-har').innerHTML = `<thead><tr><th class="name">ISIN</th><th>İtfa</th><th>Kirli fiyat</th><th>Bileşik</th><th>Günlük</th><th>1 ay getiri</th></tr></thead><tbody>${har.map(k => `<tr data-git="kiymet-${esc(k.isin)}"><td class="name"><a href="#kiymet-${esc(k.isin)}">${esc(k.isin)}</a></td><td>${tarih(k.itfa)}</td><td>${n(k.kirli, 3)}</td><td>${yz(k.y)}</td><td>${ok(k.dy)}</td><td>${yz(donemGetiri(k.isin, 30), 1)}</td></tr>`).join('')}</tbody>`;
+  $('#py-har').innerHTML = `<thead><tr><th class="name">ISIN</th><th>İtfa</th><th>Kirli fiyat</th><th>Bileşik</th><th>Günlük</th><th>1 ay getiri</th></tr></thead><tbody>${har.map(k => `<tr data-git="kiymet-${esc(k.isin)}"><td class="name"><a href="#kiymet-${esc(k.isin)}">${esc(k.isin)}</a></td><td>${tarih(k.itfa)}</td><td>${n(k.kirli, 3)}</td><td>${yz(k.y)}</td><td>${okF(k.dy)}</td><td>${yz(donemGetiri(k.isin, 30), 1)}</td></tr>`).join('')}</tbody>`;
   const olay = [...V.hazine.strateji.takvim.map(t => [t[0], t[3], t[5].replace(' / ', ', ')]), ...PPK.map(t => [t, 'Para Politikası Kurulu kararı', 'TCMB']), ...L.filter(k => k.kalan < 60 && !['ozel'].includes(k.tur)).map(k => [c.iso(k.itfa), `${k.isin} itfası`, turAdi(k)])].filter(o => c.gun(o[0]) > BU).sort((a, z) => a[0] < z[0] ? -1 : 1).slice(0, 9);
   $('#py-tak').innerHTML = `<thead><tr><th>Tarih</th><th>Olay</th><th>Yöntem</th></tr></thead><tbody>${olay.map(o => `<tr><td>${tarih(o[0])}</td><td class="sar">${esc(o[1])}</td><td>${esc(o[2])}</td></tr>`).join('')}</tbody>`;
 }
