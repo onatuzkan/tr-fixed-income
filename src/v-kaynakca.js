@@ -20,7 +20,12 @@ export default function (root, git, no) {
    <div><dt>Olasılık bantları</dt><dd>Faiz ve enflasyonda anketin geçmiş 12 aylık hatası, eğride son 12 ayın günlük kovaryansı kullanılır. Ürün getirileri 2.000 rastgele çekilişten gelir.</dd></div>
    <div><dt>Toplantı olasılığı</dt><dd>Anketin geçmişte yönü tutturma sayısı. Az gözlem için her sonuca bir gözlem eklenir.</dd></div>
    <div><dt>ALM</dt><dd>Mevduat bankalarının TL kalemleri, altı Basel şoku ve bugünkü spot eğri. Vade ve geçişkenlik varsayımdır.</dd></div>
-   <div><dt>PPK metin tonu</dt><dd>Şahin ve güvercin ifade sayılarının farkı, toplamına bölünür. Karar cümleleri sayılmaz ve puan hiçbir tahmine girmez.</dd></div></dl>`)}
+   <div><dt>PPK metin tonu</dt><dd>Şahin ve güvercin ifade sayılarının farkı, toplamına bölünür. Karar cümleleri sayılmaz ve puan hiçbir tahmine girmez.</dd></div><div><dt>Net rezerv</dt><dd>TCMB analitik bilançosunda dış varlıklar eksi toplam döviz yükümlülükleri, günün döviz alış kuruyla dolara çevrilir. TCMB bu adla günlük rakam yayımlamaz. Swap ve vadeli hariç hali ay sonlarında, IMF standardındaki tablodan hesaplanır.</dd></div>
+   <div><dt>Eğrideki basamak</dt><dd>PPK gününden bir gün önceki eğride, toplantı sonrası dönemin gecelik ileri faizi ile öncesininki arasındaki farktır. Türkiye’de toplantıya bağlı herkese açık bir swap fiyatı olmadığı için yaklaşık ve gürültülüdür.</dd></div>
+   <div><dt>Olay incelemesi</dt><dd>Duyurudan önceki iş gününden sonraki iş gününe getiri değişimi. O iki günde olan her şeyi içerir, tek başına duyurunun etkisi değildir.</dd></div>
+   <div><dt>Günün özeti</dt><dd>Cümleler sabit kurallarla veriden kurulur; yön tahmini ya da yapay zekâ yorumu içermez.</dd></div>
+   <div><dt>Kendi bilançon</dt><dd>Yüklenen dosya yalnız tarayıcıda okunur ve orada saklanır. DİBS ile korunma hesabında alınan ya da satılan tahvil par değerdedir; karşılığı 6 ayda bir yenilenen TLREF’e endeksli tahvil ya da gecelik repodur.</dd></div>
+  </dl>`)}
   ${pano('Kapsam ve sınırlar', `<ul class="liste">
    <li>TCMB değerleri gösterge niteliğindedir, işlem fiyatı değildir.</li>
    <li>Fiyat geçmişi ${tarih(GUNLER[0])} ile ${tarih(SON)} arasını kapsar ve bugün itfa edilmemiş kıymetleri içerir.</li>
@@ -31,6 +36,7 @@ export default function (root, git, no) {
    <li>Beklentiler, ALM, senaryo ve kredi bölümlerindeki sonuçlar varsayımlara dayanır, veri değildir.</li>
    <li>Vade primi sabit alınır; gerçekte değişir. Enflasyon ve faiz şokları birbirinden bağımsız çekilir.</li>
    <li>DİBS stopajında oranı alış tarihi belirler. %0, ${SURE_SONU}’ya kadarki alımlar içindir; sonrasında yeni karar işlenene kadar %${GENEL} genel oran kullanılır.</li>
-   <li>Dini bayramlar ${KESIN} sonrasında hicri takvim hesabıdır; ödeme günü bir gün oynayabilir. İdari izinler bilinmediği için hesaba girmez.</li></ul><p class="ozet">Veri ${tarih(V.evds.cekim)} günü çekildi. Fiyatların ait olduğu gün ${tarih(SON)}.</p>`)}</div>`;
+   <li>Dini bayramlar ${KESIN} sonrasında hicri takvim hesabıdır; ödeme günü bir gün oynayabilir. İdari izinler bilinmediği için hesaba girmez.</li><li>TÜFE açıklama günü resmi takvimden değil, “ayın üçü ya da sonraki ilk iş günü” kuralından hesaplanır.</li><li>Basın başlıkları kullanım koşulları nedeniyle kopyalanmaz; “Basında” bağlantısı haber aramasını açar.</li>
+  </ul><p class="ozet">Veri ${tarih(V.evds.cekim)} günü çekildi. Fiyatların ait olduğu gün ${tarih(SON)}.</p>`)}</div>`;
   if (no) requestAnimationFrame(() => $('#' + no)?.scrollIntoView({ block: 'center' }));
 }

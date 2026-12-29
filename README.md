@@ -23,6 +23,7 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 | `data/politika.json` | Politika faizi, koridor, PPK takvimi, kart faizleri | TCMB |
 | `data/beklenti.json` | Piyasa Katılımcıları Anketi, Enflasyon Raporu tahmini, mevduat bankaları bilançosu | TCMB |
 | `data/haber.json` | PPK karar metinleri ve resmi duyurular | TCMB, Hazine, SPK |
+| `data/dis.json` | Fed ve ECB para politikası duyuru başlıkları | Federal Reserve, ECB |
 | `data/eurobond.json` | 2021 sonrası eurobond ve yurt dışı kira sertifikası ihraçları | Hazine ve Maliye Bakanlığı |
 | `data/durum.json` | Her kaynağın son başarılı çekim günü | Güncelleme betikleri |
 | `data/spk.json` | Onaylanan borçlanma aracı ihraç tavanları | SPK |
@@ -36,6 +37,8 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 `src/calc.js` fiyat ve getiri, `src/model.js` faiz yolu, eğri, enflasyon ve ALM, `src/metin.js` PPK metin analizi, `src/kabuk.js` kayan şerit ve kenar menü, `src/tablo.js` tablo görünümü ve CSV, `src/chart.js` grafikler, `src/v-*.js` bölümlerdir.
 
 `src/takvim.js` tatil ve ödeme günleri, `src/vergi.js` stopaj kararları, `src/guncel.js` veri gecikme uyarısı, `src/goreli.js` eğri oturtma ve taşıma, `src/portfoy.js` portföy, `src/eurobond.js` eurobond hesabıdır.
+
+`src/v-ozet.js` açılış sayfası, `src/masa.js` TCMB rezerv ve likidite hesabı, `src/olay.js` PPK dosyası ve olay incelemesi, `src/gundem.js` takvim, `src/dosya.js` tarayıcıda Excel/CSV okuma, `src/v-dogrula.js` hesapların resmi sonuçlarla karşılaştırmasıdır.
 
 ## Elle güncellenenler
 

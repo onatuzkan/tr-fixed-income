@@ -2,9 +2,9 @@
 import { V, SON, v0, tarih } from './veri.js';
 import { gun } from './calc.js';
 import { isGunu, oncekiIsGunu, isGunuFarki } from './takvim.js';
-const AD = { tcmb: 'TCMB günlük değerleri', fiyatlar: 'TCMB fiyat geçmişi', istatistik: 'TCMB istatistikleri (TLREF, kur, mevduat, stok)', ihaleler: 'TCMB ihale arşivi', hazine: 'Hazine duyuruları', eurobond: 'Hazine yurt dışı ihraçları', politika: 'Politika faizi ve PPK takvimi', spk: 'SPK bültenleri', beklenti: 'TCMB beklenti anketi', haber: 'PPK metinleri ve duyurular' };
+const AD = { tcmb: 'TCMB günlük değerleri', fiyatlar: 'TCMB fiyat geçmişi', istatistik: 'TCMB istatistikleri (TLREF, kur, mevduat, stok)', ihaleler: 'TCMB ihale arşivi', hazine: 'Hazine duyuruları', eurobond: 'Hazine yurt dışı ihraçları', politika: 'Politika faizi ve PPK takvimi', spk: 'SPK bültenleri', beklenti: 'TCMB beklenti anketi', haber: 'PPK metinleri ve duyurular', dis: 'Fed ve ECB duyuruları' };
 /** İş → Kaynakça anahtarları. */
-export const IS = { tcmb: ['fiyat'], ihaleler: ['ihale'], politika: ['politika', 'takvim', 'kart'], istatistik: ['fon', 'tlref', 'faiz', 'kur', 'tufe', 'beklenti', 'stok', 'bis'], hazine: ['strateji', 'program', 'sonuc', 'dogrudan', 'borc'], eurobond: ['disari'], spk: ['spk'], beklenti: ['anket', 'sektor', 'rapor'], haber: ['ppk', 'duyuru'] };
+export const IS = { tcmb: ['fiyat'], ihaleler: ['ihale'], politika: ['politika', 'takvim', 'kart'], istatistik: ['fon', 'analitik', 'rezerv', 'swap', 'likidite', 'tlref', 'faiz', 'kur', 'tufe', 'beklenti', 'stok', 'bis'], hazine: ['strateji', 'program', 'sonuc', 'dogrudan', 'borc'], eurobond: ['disari'], spk: ['spk'], beklenti: ['anket', 'sektor', 'rapor'], haber: ['ppk', 'duyuru'], dis: ['dis'] };
 /** Türkiye saatine göre, sitede bulunması gereken son günlük değer. Güncelleme 16.47'de başlar, pay bırakıp 19.00 esas alınır. */
 export function beklenen(simdi = Date.now()) { const t = simdi + 3 * 36e5, g = Math.floor(t / 864e5); return isGunu(g) && t % 864e5 >= 19 * 36e5 ? g : oncekiIsGunu(g); }
 export function durumOku(simdi = Date.now()) {

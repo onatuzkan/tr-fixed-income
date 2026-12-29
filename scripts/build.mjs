@@ -3,7 +3,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { build } from 'e
 const kok = path.resolve(import.meta.dirname, '..'), oku = f => fs.readFileSync(path.join(kok, f), 'utf8'), json = f => JSON.parse(oku(f));
 const csv = f => { const [h, ...r] = oku(f).trim().split('\n').map(l => l.split(',')); return r.map(x => Object.fromEntries(h.map((k, i) => [k, x[i]]))); };
 const gunler = fs.readdirSync(path.join(kok, 'data/tcmb')).filter(f => /^\d{4}-\d\d-\d\d\.csv$/.test(f)).map(f => f.slice(0, 10)).sort();
-const VERI = { tcmb: {}, strip: {}, ihale: json('data/ihale.json'), hazine: json('data/hazine.json'), politika: json('data/politika.json'), spk: json('data/spk.json'), gecmis: json('data/gecmis.json'), beklenti: json('data/beklenti.json'), haber: json('data/haber.json'), eurobond: json('data/eurobond.json'), durum: json('data/durum.json') };
+const VERI = { tcmb: {}, strip: {}, ihale: json('data/ihale.json'), hazine: json('data/hazine.json'), politika: json('data/politika.json'), spk: json('data/spk.json'), gecmis: json('data/gecmis.json'), beklenti: json('data/beklenti.json'), haber: json('data/haber.json'), dis: json('data/dis.json'), eurobond: json('data/eurobond.json'), durum: json('data/durum.json') };
 for (const g of gunler.slice(-5)) { VERI.tcmb[g] = csv(`data/tcmb/${g}.csv`); VERI.strip[g] = csv(`data/tcmb/${g}.strips.csv`); }
 // EVDS serileri: aynı sıklıktaki seriler ortak tarih listesini paylaşır, böylece dosya küçülür
 const e = json('data/evds.json'), S = Object.entries(e.seri), tip = v => (v[0][0].length === 7 ? 'ay' : v.length > 600 ? 'gun' : 'hafta');

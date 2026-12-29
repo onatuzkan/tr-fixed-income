@@ -2,7 +2,7 @@
 import { $, $$ } from './ui.js';
 import { tarih, SON } from './veri.js';
 
-const TARIH = /^\d{2}\.\d{2}\.\d{4}/, SAYI = /^([▲▼+−-]?)\s*([%$]?)\s*([+−-]?)\s*(\d[\d.]*(?:,\d+)?)\s*(bp|puan|%|kat|yıl|ay|gün|(?:mr|tr|mn)?\s*(?:TL|\$)?|R|×)?$/;
+const TARIH = /^\d{2}\.\d{2}\.\d{4}/, SAYI = /^±?([▲▼+−-]?)\s*([%$]?)\s*([+−-]?)\s*(\d[\d.]*(?:,\d+)?)\s*(bp|puan|%|kat|yıl|ay|gün|(?:mr|tr|mn)?\s*(?:TL|\$)?|R|×)?$/;
 /** Türkçe biçimli hücreyi sayıya çevirir; sayı değilse null. */
 export const coz = ham => {
   const s = ham.replace(/\s+/g, ' ').trim(); if (TARIH.test(s)) return null; const m = s.match(SAYI); if (!m) return null;
@@ -19,7 +19,7 @@ function boya(t) {
   for (let j = 0; j < N; j++) {
     const h = veri.map(r => r.cells[j]), dolu = h.filter(c => !/^[–-]?$/.test(metin(c))), cz = h.map(c => c.querySelector('input,svg,a') ? null : coz(metin(c))), say = cz.filter(Boolean).length;
     const giris = h.some(c => c.querySelector('input')), cizim = h.some(c => c.querySelector('svg')), aralik = dolu.length && dolu.every(c => /^[%\d−-][\d.,% ]*( [–-] [%\d−-][\d.,% ]*)?$/.test(metin(c)) && !TARIH.test(metin(c)));
-    tur[j] = j === 0 ? 'm' : cizim ? 'c' : giris || aralik || (say && say >= dolu.length * .6) ? 's' : 'm';
+    tur[j] = j === 0 ? 'm' : cizim ? 'c' : giris || aralik || (say && say >= dolu.length * .6) || (!dolu.length && h.some(c => metin(c))) ? 's' : 'm';
     for (const r of [b0, ...R, ...alt]) { const c = r.cells[j]; for (const x of 'msc') c.classList.toggle('k-' + x, tur[j] === x); if (r !== b0) c.dataset.b = metin(B[j]).replace(/ [↑↓]$/, ''); }
     if (tur[j] !== 's' || giris || t.matches('.isi,.yalin')) continue;
     const isaretli = cz.some(x => x && (x.isaret || x.v < 0));

@@ -46,6 +46,14 @@ SERI = {  # ad: (kod, sıklık, başlangıç yılı, çarpan)
     'eurobond': ('TP.EBONDVADE.C8.ST', 3, 2022, 1), 'eurobondUsd': ('TP.EBONDVADE.C5.ST', 3, 2022, 1), 'eurobondEur': ('TP.EBONDVADE.C6.ST', 3, 2022, 1), 'eurobondJpy': ('TP.EBONDVADE.C7.ST', 3, 2022, 1),
     'tufe': ('TP.GENENDEKS.T1', 5, 2017, 1), 'bekPiyasa': ('TP.ENFBEK.PKA12ENF', 5, 2022, 1), 'bekReel': ('TP.ENFBEK.IYA12ENF', 5, 2022, 1), 'bekHane': ('TP.ENFBEK.HBA12ENF', 5, 2022, 1),
     'icBorc': ('TP.KB.A09', 5, 2017, 1),
+    # TCMB masası: analitik bilanço (milyar TL), rezerv ve pozisyonlar (milyon ABD doları), piyasa işlemleri (milyar TL)
+    **{ad: (f'TP.AB.{k}', 2, 2022, 1e-6) for ad, k in dict(abAktif='A01', abDis='A02', abIc='A03', abDeger='A08', abDovYuk='A10', abDisYuk='A11', abKamuDov='A13', abBankaDov='A14', abMbPara='A15', abRezPara='A16', abEmisyon='A17', abZk='A19', abSerbest='A20', abApi='A24', abKamu='A25', abDibs='A051').items()},
+    'rezAltin': ('TP.AB.C1', 3, 2022, 1), 'rezDoviz': ('TP.AB.C2', 3, 2022, 1),
+    'swapAl': ('TP.SWAPTEKTAR.TOTALSTOKALIMYONLU', 2, 2022, 1), 'swapSat': ('TP.SWAPTEKTAR.TOTALSTOKSATIMYONLU', 2, 2022, 1), 'vadeliDov': ('TP.TLUZVADDOV.S3', 2, 2022, 1),
+    'apiFon': ('TP.APIFON1.TOP', 2, 2022, 1e-3), 'apiFonIhale': ('TP.APIFON1.IHA', 2, 2022, 1e-3), 'apiSter': ('TP.APIFON2.TOP', 2, 2022, 1e-3),
+    'bistRepoHacim': ('TP.IHBAP', 2, 2022, 1e-9),
+    'dlRezerv': ('TP.REZVARPD.K1', 5, 2022, 1), 'dlAltinOns': ('TP.REZVARPD.K11', 5, 2022, 1), 'dlKredi': ('TP.DOVVARNC.K1', 5, 2022, 1), 'dlKredi1': ('TP.DOVVARNC.K3', 5, 2022, 1), 'dlKredi3': ('TP.DOVVARNC.K4', 5, 2022, 1), 'dlKredi12': ('TP.DOVVARNC.K5', 5, 2022, 1),
+    'dlVadeli': ('TP.DOVVARNC.K14', 5, 2022, 1), 'dlVadeli1': ('TP.DOVVARNC.K16', 5, 2022, 1), 'dlVadeli3': ('TP.DOVVARNC.K17', 5, 2022, 1), 'dlVadeli12': ('TP.DOVVARNC.K18', 5, 2022, 1),
     **{f'pf{u}': (f'TP.BISPOLFAIZ.{u}', 5, 2022, 1) for u in 'TUR USA XM GBR JPN BRA MEX ZAF IND POL HUN CHN'.split()},
 }
 
@@ -60,7 +68,7 @@ def istatistik():
     for l, r, s in Havuz(4).map(cek, parca):
         for ad, kod in l:
             if not r[kod]: print('BOŞ SERİ', ad, kod)
-            cikti['seri'][ad] = {'kod': kod, 'v': r[kod]}
+            cikti['seri'][ad] = {'kod': kod, 'v': r[kod] if SERI[ad][3] == 1 else [[t, round(v * SERI[ad][3], 2)] for t, v in r[kod]]}
     yaz('evds.json', cikti)
 
 def fiyatlar():
@@ -246,13 +254,13 @@ def politika():
     hafta = [[a, c if c is not None else b] for a, b, c in oku('1+Hafta+Repo')]; gece = oku('faiz-oranlari')
     assert len(hafta) > 10 and len(gece) > 10
     T = 'https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/'
-    hucre = []
+    hucre, olay = [], []
     for r in re.findall(r'<tr.*?</tr>', al(T + 'Duyurular/Takvim').decode('utf8', 'ignore'), re.S):
         h = [duz(c) for c in re.findall(r'<t[dh].*?</t[dh]>', r, re.S)]
-        if h and re.match(r'\d{1,2} \S+ 20\d\d', h[0]): hucre.append(trgun(h[0]))
+        if h and re.match(r'\d{1,2} \S+ 20\d\d', h[0]): hucre.append(trgun(h[0])); olay += [[trgun(x), a] for x, a in zip(h, ('PPK kararı', 'PPK toplantı özeti', 'Enflasyon Raporu', 'Finansal İstikrar Raporu')) if re.match(r'\d{1,2} \S+ 20\d\d', x)]
     kk = tablo2(T + 'Istatistikler/Bankacilik+Verileri/Kredi_Karti_Islemlerinde_Uygulanacak_Azami_Faiz_Oranlari')
     assert hucre
-    yaz('politika.json', {'cekim': str(BUGUN), 'repo': hafta, 'koridor': gece, 'ppk': hucre, 'kart': kk})
+    yaz('politika.json', {'cekim': str(BUGUN), 'repo': hafta, 'koridor': gece, 'ppk': hucre, 'olay': sorted(olay), 'kart': kk})
 
 def spk():
     """Sermaye Piyasası Kurulu haftalık bültenleri: onaylanan borçlanma aracı ihraç tavanları."""
@@ -337,6 +345,21 @@ def haber():
     assert len(P) >= 25 and len(akis) > 20, f'{len(P)} karar, {len(akis)} duyuru'
     yaz('haber.json', {'cekim': str(BUGUN), 'ppk': P, 'ozet': ozet[:1] and max(ozet), 'akis': akis})
 
+def dis():
+    """Fed ve ECB para politikası duyuruları (RSS). Fed içeriği kamu malıdır; ECB kaynak gösterilerek serbest bırakır. Türk basınının koşulları izinsiz kullanıma kapalı olduğu için haber sitesi eklenmez."""
+    from email.utils import parsedate_to_datetime
+    r = []
+    for kurum, u, sart in (('Fed', 'https://www.federalreserve.gov/feeds/press_monetary.xml', '/monetary'), ('ECB', 'https://www.ecb.europa.eu/rss/press.html', '/press/pr/')):
+        x = al(u).decode('utf8', 'ignore')
+        for i in re.findall(r'<item\b.*?</item>', x, re.S):
+            f = lambda a: (lambda m: duz(re.sub(r'<!\[CDATA\[|\]\]>', '', html.unescape(m[1]))) if m else '')(re.search(rf'<{a}[^>]*>(.*?)</{a}>', i, re.S))
+            t, l, g = f('title'), f('link'), f('pubDate') or f('dc:date')
+            if not (t and g and sart in l and re.match(r'https://www\.(federalreserve\.gov|ecb\.europa\.eu)/', l)): continue
+            g = str(parsedate_to_datetime(g).date()) if ',' in g else g[:10]; r.append([g, kurum, t, l])
+        assert any(q[1] == kurum for q in r), kurum + ' akışı boş'
+    eski = json.loads((KOK / 'dis.json').read_text())['akis'] if (KOK / 'dis.json').exists() else []
+    son = str(BUGUN - dt.timedelta(200)); yaz('dis.json', {'cekim': str(BUGUN), 'akis': sorted({q[3]: q for q in eski + r if q[0] >= son}.values(), reverse=True)})
+
 KILIT = threading.Lock()
 def durum(ad, oldu=True):
     """Her kaynağın son deneme ve son başarı günü; site eski veriyi ziyaretçiye bununla bildirir."""
@@ -346,7 +369,7 @@ def durum(ad, oldu=True):
         f.write_text(json.dumps(d, indent=1, sort_keys=True) + '\n')
 
 if __name__ == '__main__':
-    isler = [istatistik, fiyatlar, ihaleler, hazine, eurobond, politika, spk, beklenti, haber]
+    isler = [istatistik, fiyatlar, ihaleler, hazine, eurobond, politika, spk, beklenti, haber, dis]
     if sys.argv[1:]: isler = [i for i in isler if i.__name__ in sys.argv[1:]]
     def dene(i):
         try: i(); durum(i.__name__); return True

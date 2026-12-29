@@ -32,3 +32,5 @@ export function bagla(root, d, cb) {
 }
 export const tl = (x, d = 0) => n(x, d) + ' TL';
 export const kv = l => `<dl class="kv">${l.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}${c ? `<small>${c}</small>` : ''}</dd></div>`).join('')}</dl>`;
+/** Gösterge kutuları: [ad, değer, alt yazı, bağlantı?] */
+export const kpiler = l => `<div class="kpiler">${l.map(([a, b, c, g]) => `<${g ? `a href="#${g}"` : 'div'} class="kpi"><span>${a}</span><b>${b}</b><small>${c ?? ''}</small></${g ? 'a' : 'div'}>`).join('')}</div>`;
