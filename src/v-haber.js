@@ -1,13 +1,13 @@
 import { bars, figur, pano, n, esc } from './chart.js';
 import { $, durum, sakla, secim, kpiler } from './ui.js';
-import { V, v0, tarih } from './veri.js';
+import { V, tarih } from './veri.js';
 import { AKIS, benzer, VADE4, tepki, olagan } from './olay.js'; import { DILIM } from './metin.js';
-import { TAKVIM, kala } from './gundem.js'; import { ok } from './v-piyasa.js'; import { kay } from './kaynak.js';
+import { TAKVIM, kala, BUGUN } from './gundem.js'; import { ok } from './v-piyasa.js'; import { kay } from './kaynak.js';
 /** Basın taraması: başlık kopyalanmaz, konuyla ilgili arama ziyaretçinin kendi tarayıcısında açılır. */
 const ARA = { 'Faiz kararı': 'TCMB faiz kararı', 'PPK özeti': 'PPK toplantı özeti', Makroihtiyati: 'TCMB makroihtiyati zorunlu karşılık', Likidite: 'TCMB likidite swap depo', 'Enflasyon Raporu': 'TCMB enflasyon raporu', İhale: 'Hazine tahvil ihalesi', 'Borçlanma programı': 'Hazine iç borçlanma stratejisi', 'Borç stoku': 'merkezi yönetim borç stoku', 'Nakit dengesi': 'Hazine nakit dengesi', İhraç: 'Hazine ihraç kira sertifikası eurobond', 'Piyasa yapıcılığı': 'DİBS piyasa yapıcılığı', 'SPK bülteni': 'SPK bülteni borçlanma aracı', 'Fed ve ECB': 'Fed ECB faiz kararı' };
 export const basin = (k, t) => { const g = x => new Date(x * 864e5).toISOString().slice(0, 10); return `https://news.google.com/search?q=${encodeURIComponent(`${ARA[k] ?? 'tahvil faizi'} after:${g(t - 1)} before:${g(t + 4)}`)}&hl=tr&gl=TR&ceid=TR:tr`; };
 export default function (root) {
-  const K = [...new Set(AKIS.map(x => x.konu[1]))].filter(k => k !== 'Diğer').sort((a, b) => a.localeCompare(b, 'tr')), d = durum('haber2', { konu: '', kurum: '', ara: '' }), KU = [...new Set(AKIS.map(x => x.kurum))], son7 = AKIS.filter(x => v0 - x.t <= 7), ilk = AKIS[0];
+  const K = [...new Set(AKIS.map(x => x.konu[1]))].filter(k => k !== 'Diğer').sort((a, b) => a.localeCompare(b, 'tr')), d = durum('haber2', { konu: '', kurum: '', ara: '' }), KU = [...new Set(AKIS.map(x => x.kurum))], son7 = AKIS.filter(x => BUGUN - x.t <= 7), ilk = AKIS[0];
   if (d.konu && !K.includes(d.konu)) d.konu = ''; if (d.kurum && !KU.includes(d.kurum)) d.kurum = '';
   const OZ = K.map(k => ({ k, b: benzer(k) })).filter(x => x.b.n >= 3).sort((a, b) => b.b.oz[1].kat - a.b.oz[1].kat), en = OZ.find(x => x.b.n >= 5) ?? OZ[0];
   root.innerHTML = `<header class="bas"><h1>${son7.length ? `Son bir haftada ${son7.length} resmi duyuru` : 'Son bir haftada resmi duyuru yok'}, eğriyi en çok “${esc(en.k)}” günleri oynatıyor</h1><p>TCMB, Hazine, SPK, Fed ve ECB duyuruları tek akışta. Her duyuru konusuna, etkileyebileceği vadeye ve benzer günlerde ne olduğuna bağlanır. Yön tahmini yapılmaz.</p></header>

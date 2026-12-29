@@ -4,7 +4,7 @@ import { $, durum, kpiler } from './ui.js';
 import { PM, SON, ONCEKI, v0, liste, tarih, seri, sabitVade, geriBak, bul } from './veri.js';
 import * as c from './calc.js'; import { birim } from './portfoy.js'; import { izlenen, yildiz } from './izle.js';
 import { NET, LIK, fark } from './masa.js'; import { AKIS, DOSYA, benzer, olagan } from './olay.js'; import { DILIM } from './metin.js'; import { basin } from './v-haber.js';
-import { TAKVIM, icinde, gunAdi, kala } from './gundem.js'; import { ok } from './v-piyasa.js'; import { kay } from './kaynak.js';
+import { TAKVIM, icinde, gunAdi, kala, BUGUN } from './gundem.js'; import { ok } from './v-piyasa.js'; import { kay } from './kaynak.js';
 const VD = [[91, '3 ay'], [182, '6 ay'], [364, '1 yıl'], [728, '2 yıl'], [1092, '3 yıl'], [1820, '5 yıl'], [2548, '7 yıl'], [2912, '8 yıl']];
 const son = s => s.at(-1)[1], yon = (x, a = 'yükseldi', b = 'geriledi') => (x > 0 ? a : b), bpS = x => `${n(Math.abs(x), 0)} baz puan`;
 export default function (root) {
@@ -21,8 +21,8 @@ export default function (root) {
     ['Yabancı yatırımcı', `${tarih(ya[0])} haftasında net ${n(Math.abs(ya[1]), 0)} milyon dolar DİBS ${yon(ya[1], 'aldı', 'sattı')}.`, 'stok', 'Stok ve yatırımcı'],
     ['Son PPK', `${tarih(dz.t)} kararı: ${dz.fark ? `${bpS(dz.fark)} ${yon(dz.fark, 'artış', 'indirim')}` : 'değişiklik yok'}, faiz %${n(dz.karar, 2)}. ${dz.surpriz == null ? '' : dz.surpriz ? `Anketin en sık yanıtından ${bpS(dz.surpriz)} ${dz.surpriz > 0 ? 'yüksek' : 'düşük'}.` : 'Anketin en sık yanıtıyla aynı.'}`, 'ppk', 'PPK dosyası'],
   ];
-  const Y = icinde(7), P = TAKVIM.find(x => x.ad === 'PPK kararı'), D = AKIS.filter(x => x.t <= v0 && v0 - x.t <= 14).slice(0, 6), DU = D.length ? D : AKIS.slice(0, 4);
-  root.innerHTML = `<header class="bas"><h1>${bas}</h1><p>${tarih(SON)}, ${gunAdi(v0)}. Bir önceki iş günü ${tarih(ONCEKI)} ile karşılaştırılır. Cümleler resmi veriden kuralla kurulur, tahmin içermez.</p></header>
+  const Y = icinde(7), P = TAKVIM.find(x => x.ad === 'PPK kararı'), D = AKIS.filter(x => BUGUN - x.t <= 14).slice(0, 6), DU = D.length ? D : AKIS.slice(0, 4);
+  root.innerHTML = `<header class="bas"><h1>${bas}</h1><p>TCMB’nin ${tarih(SON)} valörlü gösterge değerleri, ${tarih(ONCEKI)} ile karşılaştırılır. Cümleler resmi veriden kuralla kurulur, tahmin içermez.</p></header>
   ${kpiler([['2 yıl', `%${n(y2.y, 2)}`, `gün ${ok(y2.gun)}`, 'egriler'], ['5 yıl', `%${n(H[5].y, 2)}`, `gün ${ok(H[5].gun)}`, 'egriler'], ['TLREF', `%${n(son(tl), 2)}`, `gün ${ok((son(tl) - tl.at(-2)[1]) * 100)}`, 'faizler'], ['Net rezerv', `${son(NET) < 0 ? '−' : ''}$${n(Math.abs(son(NET)), 1)} mr`, `4 hafta ${ok(fark(NET, 28), 'mr $', 1)}`, 'tcmb'], ['Sonraki PPK', P ? kala(P.t) : '–', P ? tarih(P.t) : 'takvim açıklanmadı', 'ppk']])}
   <div class="iki yedi">${pano('Bugün öne çıkanlar', `<dl class="gunluk">${M.map(([a, b, g, l]) => `<div><dt>${a}</dt><dd>${b} <a href="#${g}">${l}</a></dd></div>`).join('')}</dl>`, { kaynak: kay('fiyat', 'tlref', 'analitik', 'stok') })}
   ${figur('oz-vade', 'Hangi vade hareket etti?', 'Par getiri değişimi, baz puan', kay('fiyat'))}</div>

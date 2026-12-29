@@ -348,6 +348,8 @@ def haber():
 def dis():
     """Fed ve ECB para politikası duyuruları (RSS). Fed içeriği kamu malıdır; ECB kaynak gösterilerek serbest bırakır. Türk basınının koşulları izinsiz kullanıma kapalı olduğu için haber sitesi eklenmez."""
     from email.utils import parsedate_to_datetime
+    # ECB basın akışı her konuyu içerir; yalnız faiz, enflasyon, ücret, likidite ve projeksiyon başlıkları kalır
+    ilgili = lambda q: q[1] != 'ECB' or re.search(r'monetary policy (?!strategy for bank)|interest rate|inflation|wage|projection|asset purchase|liquidity|refinancing|consumer expectations', q[2], re.I)
     r = []
     for kurum, u, sart in (('Fed', 'https://www.federalreserve.gov/feeds/press_monetary.xml', '/monetary'), ('ECB', 'https://www.ecb.europa.eu/rss/press.html', '/press/pr/')):
         x = al(u).decode('utf8', 'ignore')
@@ -358,7 +360,7 @@ def dis():
             g = str(parsedate_to_datetime(g).date()) if ',' in g else g[:10]; r.append([g, kurum, t, l])
         assert any(q[1] == kurum for q in r), kurum + ' akışı boş'
     eski = json.loads((KOK / 'dis.json').read_text())['akis'] if (KOK / 'dis.json').exists() else []
-    son = str(BUGUN - dt.timedelta(200)); yaz('dis.json', {'cekim': str(BUGUN), 'akis': sorted({q[3]: q for q in eski + r if q[0] >= son}.values(), reverse=True)})
+    son = str(BUGUN - dt.timedelta(200)); yaz('dis.json', {'cekim': str(BUGUN), 'akis': sorted({q[3]: q for q in eski + r if q[0] >= son and ilgili(q)}.values(), reverse=True)})
 
 KILIT = threading.Lock()
 def durum(ad, oldu=True):

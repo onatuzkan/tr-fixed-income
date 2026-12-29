@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { csvCoz, sayiCoz, bilancoCoz } from '../src/dosya.js'; import * as m from '../src/model.js'; import { isGunu } from '../src/takvim.js'; import * as c from '../src/calc.js';
+import { tamamla } from '../scripts/gecmis.mjs'; import { csvCoz, sayiCoz, bilancoCoz } from '../src/dosya.js'; import * as m from '../src/model.js'; import { isGunu } from '../src/takvim.js'; import * as c from '../src/calc.js';
 const oku = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url)));
 test('Sayı biçimleri okunur', () => { for (const [a, b] of [['1.234,5', 1234.5], ['1,234.5', 1234.5], ['1234.5', 1234.5], ['1.234.567', 1234567], ['%42,5', 42.5], ['12.000 TL', 12000], ['−', null], ['', null], [7, 7]]) assert.equal(sayiCoz(a), b, String(a)); });
 test('Bilanço CSV satırları kaleme dönüşür, hatalı satır adıyla bildirilir', () => {
@@ -13,3 +13,8 @@ test('TLREF endeksi günlük orandan yeniden kurulur', () => {
   for (let i = 1; i < x.length - 1; i++) { const o = r.get(x[i][0]), g = x[i + 1][0] - x[i][0]; if (!o || g > 11) continue; n++; if (Math.abs((x[i][1] / x[i - 1][1] - 1) * 36500 / g - o) < .02) iyi++; } assert.ok(n > 500 && iyi / n > .95, `${iyi}/${n}`);
 });
 test('Duyuru, olay ve takvim kayıtları okunur durumda', () => { const h = oku('haber.json'), p = oku('politika.json'), d = oku('dis.json'); for (const x of [...h.akis, ...d.akis]) { assert.match(x[0], /^\d{4}-\d\d-\d\d$/); assert.match(x[3], /^https:\/\//); } assert.ok(p.olay.length > 5); assert.ok(isGunu(c.gun('2027-01-04'))); });
+test('EVDS bir gün geride kalınca geçmiş, günlük dosyayla tamamlanır', () => {
+  const r = (k, l) => l.map(([a, v]) => ({ [k]: a, value: String(v) })), G = tamamla({ gun: ['2026-12-28', '2026-12-29'], fiyat: { A: [0, 99, 100], B: [1, 50] }, strip: { '2027-12-28': [0, .7, .701] } }, { '2026-12-29': r('isin', [['A', 100]]), '2026-12-30': r('isin', [['A', 101], ['C', 7]]) }, { '2026-12-29': r('maturity', [['2027-12-28', 70]]), '2026-12-30': r('maturity', [['2027-12-28', 70.07]]) });
+  assert.deepEqual(G.gun.at(-1), '2026-12-30'); assert.deepEqual(G.fiyat, { A: [0, 99, 100, 101], B: [1, 50, null], C: [2, 7] }); assert.ok(Math.abs(G.strip['2027-12-28'][3] - .701701) < 1e-9);
+  assert.equal(tamamla(G, {}, {}).gun.length, 3);
+});
