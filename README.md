@@ -31,4 +31,4 @@ Bütün rakamlar resmi kaynaktan gelir. Kaynak listesi ve EVDS seri kodları uyg
 
 364 günlük yıl, 182 (üç aylıkta 91) günlük kupon dönemi. Hazine'nin yayımladığı ihale bileşik faizlerinden ortalama fiyatı yaklaşık 0,02 TL içinde geri verir (`test/calc.test.mjs`). TÜFE'ye endekslilerde referans endeks Hazine yatırımcı kılavuzuna göre hesaplanır. Değişken faizlilerin gelecek kuponları varsayıma dayanır.
 
-`src/calc.js` fiyat ve getiri, `src/model.js` faiz yolu, eğri, enflasyon ve ALM, `src/metin.js` PPK metin analizi, `src/chart.js` grafikler, `src/v-*.js` bölümlerdir.
+`src/calc.js` fiyat ve getiri, `src/model.js` faiz yolu, eğri, enflasyon ve ALM, `src/metin.js` PPK metin analizi, `src/kabuk.js` kayan şerit ve kenar menü, `src/tablo.js` tablo görünümü ve CSV, `src/chart.js` grafikler, `src/v-*.js` bölümlerdir.

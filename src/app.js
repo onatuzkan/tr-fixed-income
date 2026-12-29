@@ -1,5 +1,6 @@
 import { $, $$, h } from './ui.js';
 import { kabuk } from './kabuk.js';
+import { tablolar } from './tablo.js';
 import { SON, liste, tarih } from './veri.js';
 import piyasa from './v-piyasa.js'; import kiymetler from './v-kiymetler.js'; import kiymet from './v-kiymet.js'; import egriler from './v-egriler.js';
 import faizler from './v-faizler.js'; import stok from './v-stok.js'; import kaynakca from './v-kaynakca.js';
@@ -38,8 +39,4 @@ const kok = document.documentElement, karanlik = () => (kok.dataset.theme || (ma
 const temaYaz = () => { $('#tema').textContent = karanlik() ? 'Açık tema' : 'Koyu tema'; };
 $('#tema').onclick = () => { kok.dataset.theme = karanlik() ? 'light' : 'dark'; try { localStorage.setItem('sgt-tema', kok.dataset.theme); } catch { /* */ } temaYaz(); };
 new MutationObserver(temaYaz).observe(kok, { attributes: true, attributeFilter: ['data-theme'] });
-// Metin sütunlarını sola yasla (sayılar sağda kalır)
-const hizala = () => $$('table').forEach(t => { const s = t.tBodies[0]?.rows[0]; if (!s || t.matches('.isi') || t.dataset.hz === s.innerText) return; t.dataset.hz = s.innerText;
-  [...s.cells].forEach((c, i) => { if (c.matches('.sar') || /^[A-ZÇĞİÖŞÜ]\p{L}/u.test(c.innerText.trim())) for (const r of t.rows) r.cells[i]?.classList.add('sol'); }); });
-new MutationObserver(hizala).observe($('#govde'), { childList: true, subtree: true });
-temaYaz(); ac(); hizala();
+temaYaz(); ac(); tablolar($('#govde'));

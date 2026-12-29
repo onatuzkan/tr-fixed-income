@@ -1,6 +1,7 @@
 import { chart, figur, pano, kivil, n, yz, esc } from './chart.js';
 import { $, $$, durum, sakla, dilim } from './ui.js';
 import { kay } from './kaynak.js';
+import { csvVer } from './tablo.js';
 import { SON, ONCEKI, liste, tarih, yil, turAdi, TUR, donemGetiri, getiriler, fiyatlar } from './veri.js';
 
 const dc = {}; const dg = (k, g) => (dc[k.isin + g] ??= { v: donemGetiri(k.isin, g) }).v;
@@ -17,7 +18,7 @@ export default function (root, git) {
   const d = durum('kiymetler', { tur: '', ihr: '', q: '', sira: 'itfa', yon: 1, gor: 'ozet' }), L = liste(SON);
   root.innerHTML = `<header class="bas"><h1>${L.length} kıymet, tek liste</h1><p>TCMB’nin ${tarih(SON)} günü değer açıkladığı tüm devlet tahvili, bono ve Hazine kira sertifikaları. Fiyat 100 TL nominal içindir, günlük değişim ${tarih(ONCEKI)} gününe göredir.</p></header>
   ${figur('kl-har', 'Getiri haritası', 'Yatay eksen vade, dikey eksen yıllık bileşik getiri. Kıymeti açmak için noktaya tıkla', kay('fiyat', 'tufe'))}
-  ${pano('Tarayıcı', `<div class="arac"><input id="kl-q" type="search" placeholder="ISIN veya yıl ara" aria-label="ISIN veya yıl ara" value="${esc(d.q)}"><div class="cipler" id="kl-tur"></div><select id="kl-ihr" aria-label="Tahvil veya kira sertifikası"><option value="">Tahvil ve kira sertifikası</option><option value="t">Yalnız tahvil ve bono</option><option value="k">Yalnız kira sertifikası</option></select></div><p class="not" id="kl-say" aria-live="polite"></p><div class="scroll uzun boy"><table class="siki tik" id="kl"></table></div>`, { sag: dilim('kl-gor', Object.entries(GOR).map(([a, b]) => [a, b[0]]), d.gor) + '<button id="kl-kop" class="dug">CSV kopyala</button>', kaynak: kay('fiyat', 'tufe', '+R işaretli getiriler reeldir. TÜFE’ye endekslilerde temiz fiyat ve işlemiş faiz endekssiz tutardır. Değişken faizlilerde gelecek kuponlar bilinmediği için getiri yazılmaz. Seyir sütunu getiri, getirisi olmayanlarda fiyattır.') })}`;
+  ${pano('Tarayıcı', `<div class="arac"><input id="kl-q" type="search" placeholder="ISIN veya yıl ara" aria-label="ISIN veya yıl ara" value="${esc(d.q)}"><div class="cipler" id="kl-tur"></div><select id="kl-ihr" aria-label="Tahvil veya kira sertifikası"><option value="">Tahvil ve kira sertifikası</option><option value="t">Yalnız tahvil ve bono</option><option value="k">Yalnız kira sertifikası</option></select></div><p class="not" id="kl-say" aria-live="polite"></p><div class="scroll uzun boy"><table class="siki tik" id="kl"></table></div>`, { sag: dilim('kl-gor', Object.entries(GOR).map(([a, b]) => [a, b[0]]), d.gor) + '<button id="kl-kop" class="dug">CSV</button>', kaynak: kay('fiyat', 'tufe', '+R işaretli getiriler reeldir. TÜFE’ye endekslilerde temiz fiyat ve işlemiş faiz endekssiz tutardır. Değişken faizlilerde gelecek kuponlar bilinmediği için getiri yazılmaz. Seyir sütunu getiri, getirisi olmayanlarda fiyattır.') })}`;
   const yd = v => n(v, 0), h = t => L.filter(k => k.tur === t && k.y != null && k.kalan > (t === 'tufe' ? 364 : 20)).map(k => [yil(k.kalan), k.y * 100, k.isin]);
   chart($('#kl-har'), { h: 300, xad: 'Vadeye kalan yıl', x0: 0, y0: 0, fx: yd, fxt: v => n(v, 2) + ' yıl', fy: v => '%' + n(v, v % 1 ? 1 : 0), sec: p => git('kiymet-' + p[2]), series: [{ ad: 'Sabit kuponlu', renk: 1, tip: 'nokta', d: h('sabit') }, { ad: 'İskontolu', renk: 2, tip: 'nokta', d: h('iskontolu') }, { ad: "TÜFE'ye endeksli (reel)", renk: 3, tip: 'nokta', d: h('tufe') }] });
   $('#kl-ihr').value = d.ihr;
@@ -32,11 +33,11 @@ export default function (root, git) {
     sakla();
   };
   root.addEventListener('input', e => { if (e.target.id === 'kl-q') d.q = e.target.value.trim(); if (e.target.name === 'kl-gor') d.gor = e.target.value; if (e.target.id === 'kl-ihr') d.ihr = e.target.value; ciz(); });
-  root.addEventListener('click', async e => {
+  root.addEventListener('click', e => {
     const t = e.target.closest('[data-t]'), s = e.target.closest('[data-s]');
     if (t) { d.tur = t.dataset.t; ciz(); } if (s) { const a = s.dataset.s; d.yon = d.sira === a ? -d.yon : 1; d.sira = a; ciz(); }
-    if (e.target.id === 'kl-kop') { const KC = KOL.filter(x => x[0] !== 'egilim'), csv = [KC.map(x => x[1]).join(';'), ...G.map(k => KC.map(([a, , f]) => { const v = f(k); return a === 'itfa' ? tarih(v) : a === 'kalan' ? n(yil(v)) : a === 's' || a === 'y' || /^g\d/.test(a) ? (v == null ? '' : n(v * 100, 4)) : typeof v === 'number' ? String(v).replace('.', ',') : v ?? ''; }).join(';'))].join('\n');
-      try { await navigator.clipboard.writeText(csv); e.target.textContent = 'Kopyalandı'; } catch { e.target.textContent = 'Kopyalanamadı'; } setTimeout(() => { e.target.textContent = 'CSV kopyala'; }, 1800); }
+    if (e.target.id === 'kl-kop') { const KC = KOL.filter(x => x[0] !== 'egilim'), csv = [KC.map(x => x[1]).join(';'), ...G.map(k => KC.map(([a, , f]) => { const v = f(k); return a === 'itfa' ? tarih(v) : a === 'kalan' ? n(yil(v)) : a === 's' || a === 'y' || /^g\d/.test(a) ? (v == null ? '' : n(v * 100, 4)) : typeof v === 'number' ? String(+v.toFixed(6)).replace('.', ',') : v ?? ''; }).join(';'))].join('\n');
+      csvVer('Kıymetler', csv.replace(/−/g, '-'), e.target); }
   });
   ciz();
 }
