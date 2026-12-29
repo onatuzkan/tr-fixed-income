@@ -39,4 +39,7 @@ const kok = document.documentElement, karanlik = () => (kok.dataset.theme || (ma
 const temaYaz = () => { $('#tema').textContent = karanlik() ? 'Açık tema' : 'Koyu tema'; };
 $('#tema').onclick = () => { kok.dataset.theme = karanlik() ? 'light' : 'dark'; try { localStorage.setItem('sgt-tema', kok.dataset.theme); } catch { /* */ } temaYaz(); };
 new MutationObserver(temaYaz).observe(kok, { attributes: true, attributeFilter: ['data-theme'] });
-temaYaz(); ac(); tablolar($('#govde'));
+// Kaydırıcının dolu kısmı
+const doldurIz = () => $$('input[type=range]').forEach(r => r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%'));
+for (const o of ['input', 'click', 'hashchange']) addEventListener(o, () => requestAnimationFrame(doldurIz));
+temaYaz(); ac(); tablolar($('#govde')); doldurIz();

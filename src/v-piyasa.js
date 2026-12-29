@@ -26,7 +26,7 @@ export default function (root, git) {
   ${kpi('USD/TRY', n(PM.usdtry, 4), `yıllık ${ok((PM.usdtry / once('usd', 364)[1] - 1) * 100, '%', 1)}`, y1(seri('usd')), 0, 'kaynakca')}</div>
   <div class="iki yedi">
    ${figur('py-egri', 'Verim eğrisi', 'Nokta sabit getirili bir ISIN, çizgi strip fiyatlarından kurulan spot eğridir. Kıymeti açmak için noktaya tıkla.', kay('fiyat')).replace('<div class="eylem">', `<div class="eylem">${dilim('py-karsi', [[7, '1 hafta'], [30, '1 ay'], [91, '3 ay'], [182, '6 ay'], [364, '1 yıl']], d.karsi)}`)}
-   ${pano('Vadelere göre getiri', `<div class="scroll"><table class="siki" id="py-vade"></table></div>`, { not: 'Sabit vadeli par getiri ve baz puan değişimi', kaynak: kay('fiyat') })}</div>
+   ${pano('Vadelere göre getiri', `<div class="scroll"><table class="siki seyir" id="py-vade"></table></div>`, { not: 'Sabit vadeli par getiri ve baz puan değişimi', kaynak: kay('fiyat') })}</div>
   <div class="iki">
    ${figur('py-tarih', 'Getiri geçmişi', '2, 5 ve 8 yıl vadeli par getiri', kay('fiyat'), '1A 3A 6A 1Y')}
    ${figur('py-faiz', 'Politika faizi, koridor ve gecelik faiz', '', kay('politika', 'fon', 'tlref'), '6A 1Y 3Y Tümü')}</div>

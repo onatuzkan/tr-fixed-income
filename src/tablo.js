@@ -1,4 +1,4 @@
-// Bütün tabloların ortak görünümü: eşit tuğla hücreler, sütun içi ısı rengi, ekrana sığdırma, CSV.
+// Bütün tabloların ortak görünümü: sütun türleri, renk kuralları, ekrana sığdırma, CSV.
 import { $, $$ } from './ui.js';
 import { tarih, SON } from './veri.js';
 
@@ -9,48 +9,52 @@ export const coz = ham => {
   const sayi = /^\d{1,3}(\.\d{3})+(,|$)/.test(m[4]) ? m[4].replace(/\./g, '') : m[4], v = parseFloat(sayi.replace(',', '.'));
   return { v: /[▼−-]/.test(m[1] + m[3]) ? -v : v, isaret: !!(m[1] || m[3]), yuzde: m[2] === '%' || m[5] === '%', metin: sayi };
 };
-const NOTR = /^(no|gün|yıl|yıl sonu|ay|taksit|dönem|sıra|gözlem|vade|süre|kalan yıl|isin)$/i;
 const bas = t => [...(t.tHead?.rows[0]?.cells ?? [])], metin = c => c.textContent.replace(/\s+/g, ' ').trim();
 const satirlar = t => [...t.tBodies].flatMap(b => [...b.rows]);
 
-/** Sütunları sınıflar, hücreleri değerine göre boyar. */
+/** Sütunları sınıflar (metin, sayı, çizim) ve yalnız anlam taşıyan yerleri renklendirir. */
 function boya(t) {
-  const B = bas(t), N = B.length, R = satirlar(t).filter(r => r.cells.length === N), veri = R.filter(r => !r.matches('.ara,.toplam')), tur = [];
-  const elle = t.matches('.isi');
+  const B = bas(t), N = B.length, b0 = t.tHead.rows[0], R = satirlar(t).filter(r => r.cells.length === N), veri = R.filter(r => !r.matches('.ara,.toplam')), tur = [];
+  const alt = t.tFoot ? [...t.tFoot.rows].filter(r => r.cells.length === N) : [], matris = t.matches('.matris') && !t.querySelector('.hucre'), hep = [];
   for (let j = 0; j < N; j++) {
     const h = veri.map(r => r.cells[j]), dolu = h.filter(c => !/^[–-]?$/.test(metin(c))), cz = h.map(c => c.querySelector('input,svg,a') ? null : coz(metin(c))), say = cz.filter(Boolean).length;
-    const giris = h.some(c => c.querySelector('input')), cizim = h.some(c => c.querySelector('svg')), sayisal = giris || cizim || (say && say >= dolu.length * .6) || dolu.length && dolu.every(c => /^[%\d−-][\d.,% ]*( [–-] [%\d−-][\d.,% ]*)?$/.test(metin(c)) && !TARIH.test(metin(c)));
-    tur[j] = j === 0 || !sayisal ? 'm' : 's';
-    for (const r of [t.tHead.rows[0], ...R, ...(t.tFoot ? [...t.tFoot.rows].filter(r => r.cells.length === N) : [])]) { const c = r.cells[j]; c.classList.toggle('k-m', tur[j] === 'm'); c.classList.toggle('k-s', tur[j] === 's'); if (r !== t.tHead.rows[0]) c.dataset.b = metin(B[j]).replace(/ [↑↓]$/, ''); }
-    if (elle || h.some(c => c.matches('.hucre'))) continue;
-    const V = cz.filter(Boolean).map(x => x.v), ic = j > 0 && !giris && !cizim && tur[j] === 's' && !NOTR.test(metin(B[j])) && new Set(V).size > 1 && V.length > 2;
-    const cift = cz.some(x => x && (x.isaret || x.v < 0)) || h.some(c => c.querySelector('.arti,.eksi'));
-    const mx = Math.max(...V.map(Math.abs)), mn = Math.min(...V), ar = Math.max(...V) - mn, sr = V.length > 20 && !cift ? [...V].sort((a, b) => a - b) : null;
+    const giris = h.some(c => c.querySelector('input')), cizim = h.some(c => c.querySelector('svg')), aralik = dolu.length && dolu.every(c => /^[%\d−-][\d.,% ]*( [–-] [%\d−-][\d.,% ]*)?$/.test(metin(c)) && !TARIH.test(metin(c)));
+    tur[j] = j === 0 ? 'm' : cizim ? 'c' : giris || aralik || (say && say >= dolu.length * .6) ? 's' : 'm';
+    for (const r of [b0, ...R, ...alt]) { const c = r.cells[j]; for (const x of 'msc') c.classList.toggle('k-' + x, tur[j] === x); if (r !== b0) c.dataset.b = metin(B[j]).replace(/ [↑↓]$/, ''); }
+    if (tur[j] !== 's' || giris || t.matches('.isi')) continue;
+    const isaretli = cz.some(x => x && (x.isaret || x.v < 0));
     h.forEach((c, i) => {
-      const x = cz[i]; c.classList.remove('isi-a', 'isi-e', 'isi-t'); c.style.removeProperty('--g'); if (!ic || !x || (cift && !x.v)) return;
-      const g = cift ? .1 + .9 * Math.sqrt(Math.abs(x.v) / mx) : .06 + .94 * (sr ? sr.indexOf(x.v) / (sr.length - 1) : (x.v - mn) / ar); // uzun listede uç değer rengi ezmesin diye sıra kullanılır
-      c.classList.add(cift ? (x.v > 0 ? 'isi-a' : 'isi-e') : 'isi-t'); c.style.setProperty('--g', g.toFixed(3));
+      const x = cz[i]; c.classList.remove('dg-a', 'dg-e'); if (!c.matches('.hucre')) c.style.removeProperty('--g'); if (!x) return;
+      if (matris) hep.push([c, x.v, isaretli]);
+      else if (x.isaret && x.v && !c.querySelector('.arti,.eksi')) c.classList.add(x.v > 0 ? 'dg-a' : 'dg-e');
     });
+  }
+  if (hep.length) { // matriste bütün hücreler tek ölçekte
+    const v = hep.map(x => x[1]), cift = hep.some(x => x[2]), mn = Math.min(...v), ar = Math.max(...v) - mn || 1, mx = Math.max(...v.map(Math.abs)) || 1;
+    for (const [c, x] of hep) { c.style.setProperty('--g', (cift ? Math.sqrt(Math.abs(x) / mx) : (x - mn) / ar).toFixed(3)); if (cift && x) c.classList.add(x > 0 ? 'dg-a' : 'dg-e'); }
   }
   return tur;
 }
 
-/** Tabloyu kabına sığdırır: önce eşit sütun, sonra sık yazım, dar ekranda satır başına kart. */
+const CIZIM = 96; // satır içi grafiğin okunur kaldığı en küçük genişlik
+/** Tabloyu kabına sığdırır: rahat, sık, daha sık; olmuyorsa iki satırlı düzen ya da kart. */
 function sigdir(t, tur) {
   const kap = t.parentElement, W = kap.clientWidth, N = tur.length, r0 = t.tHead.rows[0]; if (!W || !N) return;
-  t.querySelector('colgroup')?.remove(); t.classList.remove('sik1', 'sik2', 'kart', 'sabit'); kap.classList.remove('kaydir');
-  const olcu = w => { t.style.width = w; return [...r0.cells].map(c => c.getBoundingClientRect().width); }, bosluk = 3 * (N + 1), top = l => l.reduce((a, b) => a + b, 0), yer = W - bosluk;
+  t.querySelector('colgroup')?.remove(); t.classList.remove('sik1', 'sik2', 'kart', 'dizi', 'sabit'); kap.classList.remove('kaydir');
+  const olcu = w => { t.style.width = w; const l = [...r0.cells].map((c, i) => Math.max(c.getBoundingClientRect().width, tur[i] === 'c' ? CIZIM : 0)); t.style.width = ''; return l; }, top = l => l.reduce((a, b) => a + b, 0), yer = W - (t.matches('.matris,.isi') ? 3 * (N + 1) : 0);
   const kur = g => { const c = document.createElement('colgroup'); c.innerHTML = g.map(x => `<col style="width:${x.toFixed(1)}px">`).join(''); t.prepend(c); t.classList.add('sabit'); };
+  const sayi = g => Math.max(0, ...g.filter((_, i) => tur[i] === 's'));
   for (const s of ['', 'sik1', 'sik2']) {
-    t.classList.remove('sik1'); if (s === 'sik2' && W < 560 && tur.filter(x => x === 'm').length > 2) break; if (s) t.classList.add(s);
-    const d = olcu('max-content'), esit = Math.max(...d); if (esit * N <= yer) { t.style.width = ''; return kur(d.map(() => yer / N)); }
-    const m = olcu('min-content'); t.style.width = ''; if (top(m) > yer + 1) continue;
-    const sy = Math.max(0, ...m.filter((_, i) => tur[i] === 's')), g = m.map((x, i) => (tur[i] === 's' ? sy : x)); if (top(g) > yer) return kur(m.map(x => x + (yer - top(m)) / N));
-    let kalan = yer - top(g); const ist = g.map((x, i) => Math.max(0, d[i] - x)), ti = top(ist), pay = Math.min(1, ti ? kalan / ti : 0); g.forEach((x, i) => { g[i] += ist[i] * pay; }); kalan = yer - top(g);
-    const sd = Math.max(0, ...g.filter((_, i) => tur[i] === 's')), eks = top(g.map((x, i) => (tur[i] === 's' ? sd - x : 0))); if (eks <= kalan) g.forEach((x, i) => { if (tur[i] === 's') g[i] = sd; });
-    kalan = yer - top(g); return kur(g.map(x => x + kalan / N));
+    t.classList.remove('sik1'); if (s === 'sik2' && (t.matches('.seyir') || W < 560 && tur.filter(x => x === 'm').length > 2)) break; if (s) t.classList.add(s);
+    const d = olcu('max-content'), m = olcu('min-content').map(x => Math.ceil(x) + 1); if (top(m) > yer + 1) continue;
+    let g = m.map((x, i) => (tur[i] === 's' ? sayi(m) : x)); if (top(g) > yer) g = m; // sayı sütunları eşit
+    const ist = g.map((x, i) => Math.max(0, d[i] - x)), ti = top(ist), pay = ti ? Math.min(1, (yer - top(g)) / ti) : 0; g = g.map((x, i) => x + ist[i] * pay);
+    const e = sayi(g), eks = top(g.map((x, i) => (tur[i] === 's' ? e - x : 0))); if (top(g) + eks <= yer) g = g.map((x, i) => (tur[i] === 's' ? e : x));
+    const kalan = yer - top(g), cz = tur.indexOf('c'); if (cz > 0) { const c = Math.min(kalan, kalan * .6); g[cz] += c; return kur(g.map(x => x + (kalan - c) / N)); }
+    return kur(g.map(x => x + kalan / N));
   }
-  if (W < 760) { t.classList.remove('sik2'); t.classList.add('kart'); t.style.setProperty('--kol', (W > 560 ? [6, 5, 4] : [3, 4, 2]).sort((a, b) => (a - (N - 1) % a) % a - (b - (N - 1) % b) % b)[0]); } else kap.classList.add('kaydir');
+  if (t.matches('.seyir')) t.classList.add('dizi');
+  else if (W < 760) { t.classList.remove('sik2'); t.classList.add('kart'); t.style.setProperty('--kol', (W > 560 ? [6, 5, 4] : [3, 4, 2]).sort((a, b) => (a - (N - 1) % a) % a - (b - (N - 1) % b) % b)[0]); } else kap.classList.add('kaydir');
 }
 
 /* ---- CSV ---- */
