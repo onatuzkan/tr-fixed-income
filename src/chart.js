@@ -1,6 +1,7 @@
 // Küçük SVG grafik kütüphanesi: çizgi/nokta (chart) ve yığılmış sütun (bars). Her grafiğin tablo görünümü vardır.
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const n = (x, d = 2) => x == null || !isFinite(x) ? '–' : x.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const n = (x, d = 2) => x == null || !isFinite(x) ? '–' : x.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: 'negative' }).replace('-', '−');
+const yon = f => v => String(f(v)).replace(/^([%$])−/, '−$1');
 export const yz = (x, d = 2) => x == null || !isFinite(x) ? '–' : (x < 0 ? '−' : '') + '%' + n(Math.abs(x) * 100, d);
 
 const ipucu = Object.assign(document.createElement('div'), { className: 'ipucu', hidden: true });
@@ -34,8 +35,8 @@ function kur(el, o, ciz, tablo) {
 
 /** series:[{ad,renk,d:[[x,y,etiket?]],tip:'cizgi'|'nokta',kesik,alan}], ref:[{y|x,ad}], isaret:[{x,y,ad}], sec:(nokta)=>{} */
 export function chart(el, o) {
-  const fx0 = o.fx || (v => n(v, 0)), fy = o.fy || (v => n(v)), H = o.h || 280;
-  const S = o.series.filter(s => s.d.length), xs = S.flatMap(s => s.d.map(p => p[0])), ys = S.flatMap(s => s.d.map(p => p[1])).concat((o.ref || []).filter(r => r.y != null).map(r => r.y));
+  const fx0 = o.fx || (v => n(v, 0)), fy = yon(o.fy || (v => n(v))), H = o.h || 280;
+  const S = o.series.filter(s => s.d.length), xs = S.flatMap(s => s.d.map(p => p[0])), ys = S.flatMap(s => s.d.map(p => p[1])).concat((o.bant || []).flatMap(b => b.d.flatMap(p => [p[1], p[2]])), (o.ref || []).filter(r => r.y != null).map(r => r.y));
   let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(...ys), y1 = o.y1 ?? Math.max(...ys);
   if (x0 === x1) { x0 -= 1; x1 += 1; } const pay = (y1 - y0 || 1) * .08; if (o.y0 == null) y0 -= pay; if (o.y1 == null) y1 += pay;
   const ciz = W => {
@@ -51,6 +52,7 @@ ${yt.map(v => `<line class="izg" x1="${sol}" x2="${W - sag}" y1="${Y(v)}" y2="${
 ${xt.map(v => `<text x="${X(v)}" y="${H - alt + 17}" text-anchor="middle">${esc(fx(v))}</text>`).join('')}
 ${o.xad ? `<text x="${(sol + W - sag) / 2}" y="${H - 5}" text-anchor="middle">${esc(o.xad)}</text>` : ''}
 ${(o.ref || []).map(r => r.y != null ? `<line class="ref" x1="${sol}" x2="${W - sag}" y1="${Y(r.y)}" y2="${Y(r.y)}"/><text class="koyu" x="${W - sag}" y="${Y(r.y) - 6}" text-anchor="end">${esc(r.ad)}</text>` : `<line class="ref" x1="${X(r.x)}" x2="${X(r.x)}" y1="${ust}" y2="${H - alt}"/><text class="koyu" x="${X(r.x) + (X(r.x) > W * .6 ? -6 : 6)}" y="${ust + 4}" text-anchor="${X(r.x) > W * .6 ? 'end' : 'start'}">${esc(r.ad)}</text>`).join('')}
+${(o.bant || []).map(b => `<path d="${yol(b.d.map(p => [p[0], p[2]]))}${yol([...b.d].reverse().map(p => [p[0], p[1]])).replace('M', 'L')}Z" style="fill:var(--s${b.renk});opacity:.13"/>`).join('')}
 ${S.map(s => s.tip === 'nokta' ? '' : (s.alan ? `<path d="${yol(s.d, s.basamak)}L${X(s.d.at(-1)[0])} ${H - alt}L${X(s.d[0][0])} ${H - alt}Z" style="fill:var(--s${s.renk});opacity:.1"/>` : '') + `<path class="cz${s.kesik ? ' kes' : ''}" d="${yol(s.d, s.basamak)}" style="stroke:var(--s${s.renk})"/>`).join('')}
 ${S.map(s => s.tip === 'nokta' ? s.d.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" style="fill:var(--s${s.renk})"/>`).join('') : '').join('')}
 ${(o.isaret || []).map(m => `<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="6" style="fill:var(--s${m.renk || 1})"/><text class="koyu" x="${X(m.x) + (X(m.x) > W * .65 ? -11 : 11)}" y="${Y(m.y) - 9}" text-anchor="${X(m.x) > W * .65 ? 'end' : 'start'}">${esc(m.ad)}</text>`).join('')}
@@ -84,7 +86,7 @@ ${uc}<line class="imlec" y1="${ust}" y2="${H - alt}" visibility="hidden"/><circl
 
 /** cats:[etiket], stacks:[{ad,renk,v:[]}]; eksi değerler sıfırın altına çizilir. cizgi:{ad,renk,v} aynı eksende ek çizgi. */
 export function bars(el, o) {
-  const fy = o.fy || (v => n(v, 0)), H = o.h || 260, N = o.cats.length, top = o.cats.map((_, i) => o.stacks.reduce((s, k) => s + Math.max(0, k.v[i] || 0), 0)), dip = o.cats.map((_, i) => o.stacks.reduce((s, k) => s + Math.min(0, k.v[i] || 0), 0));
+  const fy = yon(o.fy || (v => n(v, 0))), H = o.h || 260, N = o.cats.length, top = o.cats.map((_, i) => o.stacks.reduce((s, k) => s + Math.max(0, k.v[i] || 0), 0)), dip = o.cats.map((_, i) => o.stacks.reduce((s, k) => s + Math.min(0, k.v[i] || 0), 0));
   const mx = Math.max(0, ...top) * 1.08 || (Math.min(...dip) < 0 ? 0 : 1), mn = Math.min(0, ...dip) * 1.08;
   const ciz = W => {
     const yt = adimlar(mn, mx, 4), sol = Math.max(...yt.map(v => fy(v).length)) * 6.8 + 12, ust = 12, alt = 28, b = (W - sol - 8) / N, w = Math.min(o.kalin || 24, Math.max(1, b - (b > 6 ? 2 : .5)));

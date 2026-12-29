@@ -4,9 +4,10 @@ import { SON, PM, liste, tarih, parBugun, tufeYil } from './veri.js';
 import piyasa from './v-piyasa.js'; import kiymetler from './v-kiymetler.js'; import kiymet from './v-kiymet.js'; import egriler from './v-egriler.js';
 import faizler from './v-faizler.js'; import stok from './v-stok.js'; import kaynakca from './v-kaynakca.js'; import { KAYNAK } from './kaynak.js';
 import senaryo from './v-senaryo.js'; import ihraclar from './v-ihraclar.js'; import kredi from './v-kredi.js'; import ogren from './v-ogren.js';
+import beklenti from './v-beklenti.js'; import alm from './v-alm.js'; import haber from './v-haber.js';
 
-const SAYFA = { piyasa: ['Genel bakış', piyasa], egriler: ['Verim eğrisi', egriler], faizler: ['Faizler ve enflasyon', faizler], kiymetler: ['Kıymetler', kiymetler], kiymet: ['Tahvil laboratuvarı', kiymet], senaryo: ['Senaryo', senaryo], ihraclar: ['İhraçlar', ihraclar], stok: ['Stok ve yatırımcı', stok], kredi: ['Kredi', kredi], ogren: ['Öğren', ogren], kaynakca: ['Kaynakça', kaynakca] };
-const GRUP = [['Piyasa', 'piyasa egriler faizler'], ['Kıymet', 'kiymetler kiymet senaryo'], ['Borçlanma', 'ihraclar stok'], ['Araç ve bilgi', 'kredi ogren kaynakca']];
+const SAYFA = { piyasa: ['Genel bakış', piyasa], egriler: ['Verim eğrisi', egriler], faizler: ['Faizler ve enflasyon', faizler], kiymetler: ['Kıymetler', kiymetler], kiymet: ['Tahvil laboratuvarı', kiymet], senaryo: ['Senaryo', senaryo], beklenti: ['Beklentiler', beklenti], alm: ['ALM laboratuvarı', alm], haber: ['PPK ve haberler', haber], ihraclar: ['İhraçlar', ihraclar], stok: ['Stok ve yatırımcı', stok], kredi: ['Kredi', kredi], ogren: ['Öğren', ogren], kaynakca: ['Kaynakça', kaynakca] };
+const GRUP = [['Piyasa', 'piyasa egriler faizler'], ['Kıymet', 'kiymetler kiymet senaryo'], ['Beklenti ve risk', 'beklenti alm haber'], ['Borçlanma', 'ihraclar stok'], ['Araç ve bilgi', 'kredi ogren kaynakca']];
 $('#menu').innerHTML = GRUP.map(([g, l]) => `<div><h2>${g}</h2>${l.split(' ').map(a => `<a href="#${a}" data-s="${a}">${SAYFA[a][0]}</a>`).join('')}</div>`).join('');
 $('#seviye').innerHTML = [['2Y', parBugun(728)], ['5Y', parBugun(1820)], ['8Y', parBugun(2912)], ['TLREF', PM.tlref.deger], ['Politika', PM.politika.faiz], ['TÜFE', tufeYil.at(-1)[1]]].map(([a, b]) => `<span>${a} <b>%${n(b)}</b></span>`).join('') + `<span>USD/TRY <b>${n(PM.usdtry, 4)}</b></span>`;
 $('#gun').innerHTML = `Veri günü<b>${tarih(SON)}</b><a href="#kaynakca">${KAYNAK.length} resmi kaynak</a>`;

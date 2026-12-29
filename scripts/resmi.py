@@ -250,8 +250,71 @@ def spk():
     c['satir'].sort(key=lambda r: (r[0], r[4]), reverse=True)
     assert c['satir']; yaz('spk.json', c)
 
+ANKET = {  # Piyasa Katılımcıları Anketi, uygun ortalamalar
+    **{f'tufeAy{i}': f'TP.PKAUO.S01.{h}.U' for i, h in enumerate('ABC')}, 'tufeYS': 'TP.PKAUO.S01.D.U', 'tufeGYS': 'TP.PKAUO.S01.I.U', 'tufe12': 'TP.PKAUO.S01.E.U', 'tufe24': 'TP.PKAUO.S01.F.U', 'tufe60': 'TP.PKAUO.S01.G.U',
+    'faiz1': 'TP.PKAUO.S04.C.U', 'faiz2': 'TP.PKAUO.S04.F.U', 'faiz3': 'TP.PKAUO.S04.G.U', 'faizGYS': 'TP.PKAUO.S04.I.U', 'faiz12': 'TP.PKAUO.S04.D.U', 'faiz24': 'TP.PKAUO.S04.E.U', 'usd12': 'TP.PKAUO.S05.C.U',
+    'faiz1Sap': 'TP.BEK.S04.F.S', 'faiz1Min': 'TP.BEK.S04.F.K', 'faiz1Mak': 'TP.BEK.S04.F.B', 'faiz1Mod': 'TP.BEK.S04.F.D', 'faiz1Say': 'TP.BEK.S04.F.X', 'faiz2Sap': 'TP.BEK.S04.G.S', 'faiz12Sap': 'TP.BEK.S04.D.S', 'tufe12Sap': 'TP.BEK.S01.E.S'}
+SEKTOR = {  # Mevduat bankaları, bin TL; faizler %
+    'aktif': 'TP.PB.K40', 'kredi': 'TP.PB.K18', 'menkul': 'TP.PB.K15', 'zk': 'TP.PB.K23', 'mb': 'TP.PB.K07', 'mevduat': 'TP.PB.S01', 'repo': 'TP.PB.S04', 'alinan': 'TP.PB.S07', 'ihrac': 'TP.PB.S20', 'sermayeBenzeri': 'TP.PB.S121', 'ozkaynak': 'TP.PB.S28',
+    'mevTL': 'TP.KM.G01', 'mevTLvadesiz': 'TP.KM.G02', 'mevTL1': 'TP.KM.G15', 'mevTL3': 'TP.KM.G22', 'mevTL6': 'TP.KM.G29', 'mevTL12': 'TP.KM.G36', 'mevYP': 'TP.KM.G49', 'mevAltin': 'TP.KM.G46',
+    'kKonut': 'TP.KM.B11', 'kTasit': 'TP.KM.B12', 'kIhtiyac': 'TP.KM.B13', 'kKart': 'TP.KM.B14', 'fTuketici': 'TP.BKR.TRY.KTFTUK', 'fTicari': 'TP.BKR.TRY.KTF18', 'fMev': 'TP.MT210AGS.TRY.MT06', 'fMev1': 'TP.MT210AGS.TRY.MT01', 'fMev3': 'TP.MT210AGS.TRY.MT02', 'fMev6': 'TP.MT210AGS.TRY.MT03', 'fMev12': 'TP.MT210AGS.TRY.MT04'}
+
+def beklenti():
+    def topla(S, bas):
+        k = list(S.values()); D = {}
+        for i in range(0, len(k), 8): D |= evds(k[i:i + 8], bas, 5)
+        return {a: {'kod': c, 'v': D[c]} for a, c in S.items()}
+    dag = evds([f'TP.BEKODTUFEYENI.BT{i}' for i in range(1, 61)][:30], BUGUN - dt.timedelta(120), 5) | evds([f'TP.BEKODTUFEYENI.BT{i}' for i in range(31, 61)], BUGUN - dt.timedelta(120), 5)
+    ay = max(v[-1][0] for v in dag.values() if v); D = lambda i: next((x for t, x in dag[f'TP.BEKODTUFEYENI.BT{i}'] if t == ay), 0)
+    # BT2: 0-2,99; BT3: 3-3,99 … BT59: 59-59,99; BT60: 60 ve üzeri
+    b = {'cekim': str(BUGUN), 'anket': topla(ANKET, dt.date(2017, 1, 1)), 'sektor': topla(SEKTOR, BUGUN - dt.timedelta(400)), 'dagilim': {'ay': ay, 'katilimci': D(1), 'v': [[0 if i == 2 else i, D(i)] for i in range(2, 61) if D(i)]}}
+    try: b['rapor'] = enflasyon_raporu()
+    except Exception as e: print('UYARI Enflasyon Raporu', type(e).__name__, str(e)[:200]); b['rapor'] = json.loads((KOK / 'beklenti.json').read_text())['rapor']
+    assert abs(sum(x for _, x in b['dagilim']['v']) - 100) < 2 and len(b['anket']['faiz12']['v']) > 100 and b['sektor']['mevTL']['v'], 'anket eksik'
+    yaz('beklenti.json', b)
+
+def enflasyon_raporu():
+    """Son Enflasyon Raporu'ndaki yıl sonu tahminleri. Metin tutmazsa eski değer korunur."""
+    k = 'https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Yayinlar/Raporlar/Enflasyon+Raporu/'
+    for y in (BUGUN.year, BUGUN.year - 1):
+        s = al(k + str(y)).decode('utf8', 'ignore'); l = re.findall(r'href="([^"]*Enflasyon\+Raporu\+\d{4}[^"]*)"[^>]*>(Enflasyon Raporu \d{4} - (I{1,3}|IV) \((\d+ \S+ \d{4})\))', s)
+        if l: break
+    u, ad, _, g = max(l, key=lambda x: ['I', 'II', 'III', 'IV'].index(x[2])); s = al('https://www.tcmb.gov.tr' + u).decode('utf8', 'ignore')
+    f = 'https://www.tcmb.gov.tr' + html.unescape(re.search(r'href="([^"]*_tam\.pdf[^"]*)"', s)[1]).split('&CACHEID')[0]
+    t = re.sub(r'\s+', ' ', ' '.join(x.extract_text() for x in pypdf.PdfReader(io.BytesIO(al(f, sure=120))).pages[:12]))
+    m = re.search(r'Enflasyonun, \d{4} yıl sonunda yüzde .{0,400}?orta vadede', t); v = dict(re.findall(r'(20\d\d) yıl(?: sonunda|ında)(?: ise)? yüzde (\d+(?:,\d+)?)', m[0]))
+    assert len(v) >= 2, 'Enflasyon Raporu tahmini okunamadı'
+    d, a, yy = g.split(); return {'ad': ad.split(' (')[0], 'tarih': f'{yy}-{AYLAR.index(a) + 1:02d}-{int(d):02d}', 'url': f, 'tahmin': {y: float(x.replace(',', '.')) for y, x in v.items()}}
+
+BASIN = 'https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/'
+AYLAR = 'Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık'.split()
+def duz(s): return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<(script|style).*?</\1>|<[^>]+>', ' ', s, flags=re.S))).strip()
+
+def haber():
+    """TCMB ve Hazine basın duyuruları; PPK karar metinleri tam olarak saklanır."""
+    eski = json.loads((KOK / 'haber.json').read_text()) if (KOK / 'haber.json').exists() else {'ppk': []}
+    liste = []
+    for y in range(2023, BUGUN.year + 1):
+        s = al(BASIN + str(y)).decode('utf8', 'ignore')
+        for u, t, g in re.findall(r'href="([^"]*/DUY\d{4}-\d+)" class="type-link" title="([^"]*)".*?class="collection-tag">(\d\d/\d\d/\d{4})<', s, re.S):
+            liste.append(['-'.join(reversed(g.split('/'))), 'TCMB', re.sub(r'\s*\(\d{4}-\d+\)$', '', html.unescape(t)).replace(' İlişkin Basın Duyurusu', ' ilişkin duyuru'), 'https://www.tcmb.gov.tr' + u if u[0] == '/' else u])
+    var_ = {p['url']: p for p in eski['ppk']}
+    karar = [x for x in liste if x[2].startswith('Faiz Oranlarına') and x[0] >= '2023-06']
+    ozet = [x for x in liste if 'Toplantı Özeti' in x[2]]
+    def oku(x):
+        if x[3] in var_: return var_[x[3]]
+        t = duz(al(x[3]).decode('utf8', 'ignore')); m = re.search(r'Para Politikası Kurulu \((?:Kurul|PPK)\)(.*?)(?:Para Politikası Kurulu Toplantı Özeti|PPK Toplantı Özeti|Toplantı Özeti) (?:beş|5) iş günü', t)
+        if not m: print('PPK metni okunamadı', x[0], t[2000:2300]); return None
+        return {'tarih': x[0], 'url': x[3], 'metin': 'Para Politikası Kurulu (Kurul)' + m[1].rstrip()}
+    P = sorted((p for p in Havuz(5).map(oku, karar) if p), key=lambda p: p['tarih'])
+    hmb = json.loads(al('https://www.hmb.gov.tr/portal/v2//posts?categories=35&per_page=40')); H = [[h['date'][:10], 'Hazine', html.unescape(re.sub('<[^>]+>', '', h['title']['rendered'])).replace(' İlişkin Basın Duyurusu', ' ilişkin duyuru').replace(' Tarihinde Gerçekleştirilen', '').replace(' Tarihinde Gerçekleştirilecek', ' yapılacak'), 'https://www.hmb.gov.tr/duyuru/' + h['slug']] for h in hmb]
+    B = [[b[1], 'SPK', f'SPK Bülteni {b[0]}', b[2]] for b in json.loads((KOK / 'spk.json').read_text())['bulten'][:8]]
+    son = str(BUGUN - dt.timedelta(200)); akis = sorted([x for x in liste + H + B if x[0] and x[0] >= son and not re.search('Yarışma|Banknot|Genel Kurul|Suriye|Hong Kong|İSEDAK|İklim|Sertifika Değ|Ekonomi Forumu|Türk Devletleri', x[2])], reverse=True)
+    assert len(P) >= 25 and len(akis) > 20, f'{len(P)} karar, {len(akis)} duyuru'
+    yaz('haber.json', {'cekim': str(BUGUN), 'ppk': P, 'ozet': ozet[:1] and max(ozet), 'akis': akis})
+
 if __name__ == '__main__':
-    isler = [istatistik, fiyatlar, ihaleler, hazine, politika, spk]
+    isler = [istatistik, fiyatlar, ihaleler, hazine, politika, spk, beklenti, haber]
     if sys.argv[1:]: isler = [i for i in isler if i.__name__ in sys.argv[1:]]
     def dene(i):
         try: i(); return True
