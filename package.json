@@ -1,0 +1,21 @@
+{
+  "name": "sabit-getiri-terminali",
+  "version": "2.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/build.mjs && node scripts/serve.mjs",
+    "guncelle": "node scripts/tcmb.mjs && python3 scripts/resmi.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  },
+  "private": "true",
+  "type": "module"
+}

@@ -1,0 +1,36 @@
+name: Veri güncelle ve yayımla
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '47 13 * * 1-5' }] # hafta içi 16.47 TSİ, TCMB günlük değerleri açıkladıktan sonra
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: yayin, cancel-in-progress: false }
+jobs:
+  yayin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: npm ci && pip install xlrd pypdf
+      - name: Resmi verileri al
+        if: github.event_name != 'push'
+        run: | # yanıt vermeyen kaynağın eski dosyası korunur, uyarı olarak görünür
+          node scripts/tcmb.mjs || echo "::warning::TCMB günlük değerleri alınamadı"
+          python3 scripts/resmi.py || echo "::warning::En az bir kaynak yanıt vermedi, ayrıntı bu adımın kaydında"
+      - run: npm test && npm run build
+      - name: Yeni veriyi depoya yaz
+        if: github.event_name != 'push'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data
+          git diff --cached --quiet || (git commit -m "Günlük veri" && git push)
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+      - id: d
+        uses: actions/deploy-pages@v5
